@@ -1,0 +1,9 @@
+numpy
+pandas
+matplotlib
+plotly
+sciki-learn
+tensorflow
+scipy
+seaborn
+kaleido

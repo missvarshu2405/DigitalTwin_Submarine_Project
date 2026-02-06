@@ -1,0 +1,1015 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>⚓ SUBMARINE TACTICAL COMMAND INTERFACE</title>
+    <!-- Local libraries prioritized for offline use -->
+    <script src="libs/plotly.min.js"></script>
+    <script src="libs/three.min.js"></script>
+    <!-- Robust Multi-Layer CDN Fallbacks -->
+    <script>
+        function loadFallback(scriptId, urls) {
+            let index = 0;
+            const loadNext = () => {
+                if (index >= urls.length) return;
+                const s = document.createElement('script');
+                s.src = urls[index++];
+                s.onerror = loadNext;
+                document.head.appendChild(s);
+            };
+            loadNext();
+        }
+
+        if (typeof Plotly === 'undefined') {
+            loadFallback('plotly', [
+                'https://cdn.plot.ly/plotly-2.27.0.min.js',
+                'https://cdn.jsdelivr.net/npm/plotly.js-dist-min@2.27.0/plotly.min.js',
+                'https://unpkg.com/plotly.js-dist-min@2.27.0/plotly.min.js'
+            ]);
+        }
+        if (typeof THREE === 'undefined') {
+            loadFallback('three', [
+                'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js',
+                'https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js',
+                'https://unpkg.com/three@0.128.0/build/three.min.js'
+            ]);
+        }
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;600;700;900&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --deep-ocean: #020815;
+            --dark-blue: #0a1628;
+            --grid-blue: #1a3a5c;
+            --neon-cyan: #00d9ff;
+            --electric-blue: #0099ff;
+            --sonar-green: #00ff9c;
+            --alert-red: #ff3366;
+            --warning-orange: #ffaa00;
+            --text-primary: #b8e6ff;
+            --text-dim: #5a7a99;
+            --glow: rgba(0, 217, 255, 0.3);
+        }
+
+        body {
+            font-family: 'Share Tech Mono', monospace;
+            background: linear-gradient(135deg, var(--deep-ocean) 0%, var(--dark-blue) 100%);
+            color: var(--text-primary);
+            overflow-x: hidden;
+            min-height: 100vh;
+        }
+
+        /* Scanline effect */
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: repeating-linear-gradient(
+                0deg,
+                rgba(0, 217, 255, 0.03) 0px,
+                transparent 1px,
+                transparent 2px,
+                rgba(0, 217, 255, 0.03) 3px
+            );
+            pointer-events: none;
+            z-index: 9999;
+            animation: scanlines 8s linear infinite;
+        }
+
+        @keyframes scanlines {
+            0% { transform: translateY(0); }
+            100% { transform: translateY(10px); }
+        }
+
+        /* Grid overlay */
+        body::after {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image: 
+                linear-gradient(var(--grid-blue) 1px, transparent 1px),
+                linear-gradient(90deg, var(--grid-blue) 1px, transparent 1px);
+            background-size: 50px 50px;
+            opacity: 0.15;
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        .main-container {
+            position: relative;
+            z-index: 10;
+            padding: 20px;
+            max-width: 1920px;
+            margin: 0 auto;
+        }
+
+        /* Header */
+        .header {
+            text-align: center;
+            padding: 30px 0;
+            border-bottom: 2px solid var(--neon-cyan);
+            margin-bottom: 30px;
+            position: relative;
+            background: linear-gradient(180deg, rgba(0, 217, 255, 0.05) 0%, transparent 100%);
+            box-shadow: 0 10px 40px rgba(0, 217, 255, 0.2);
+        }
+
+        .header h1 {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 2.8em;
+            font-weight: 900;
+            letter-spacing: 8px;
+            text-transform: uppercase;
+            color: var(--neon-cyan);
+            text-shadow: 
+                0 0 10px var(--neon-cyan),
+                0 0 20px var(--neon-cyan),
+                0 0 40px rgba(0, 217, 255, 0.5);
+            margin-bottom: 10px;
+            animation: pulse-glow 3s ease-in-out infinite;
+        }
+
+        @keyframes pulse-glow {
+            0%, 100% { text-shadow: 0 0 10px var(--neon-cyan), 0 0 20px var(--neon-cyan), 0 0 40px rgba(0, 217, 255, 0.5); }
+            50% { text-shadow: 0 0 20px var(--neon-cyan), 0 0 40px var(--neon-cyan), 0 0 60px rgba(0, 217, 255, 0.8); }
+        }
+
+        .header .subtitle {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1em;
+            letter-spacing: 4px;
+            color: var(--text-dim);
+            font-weight: 500;
+        }
+
+        .status-bar {
+            display: flex;
+            justify-content: space-around;
+            margin: 20px 0;
+            padding: 15px;
+            background: rgba(26, 58, 92, 0.3);
+            border: 1px solid var(--grid-blue);
+            border-radius: 5px;
+        }
+
+        .status-item {
+            text-align: center;
+        }
+
+        .status-label {
+            font-size: 0.8em;
+            color: var(--text-dim);
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        .status-value {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.5em;
+            color: var(--neon-cyan);
+            margin-top: 5px;
+            font-weight: 700;
+        }
+
+        /* Dashboard grid */
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 25px;
+            margin-bottom: 30px;
+        }
+
+        .panel {
+            background: linear-gradient(135deg, rgba(10, 22, 40, 0.8) 0%, rgba(2, 8, 21, 0.9) 100%);
+            border: 2px solid var(--grid-blue);
+            border-radius: 8px;
+            padding: 20px;
+            position: relative;
+            overflow: hidden;
+            box-shadow: 
+                0 4px 20px rgba(0, 0, 0, 0.5),
+                inset 0 1px 0 rgba(0, 217, 255, 0.1);
+            transition: all 0.3s ease;
+        }
+
+        .panel:hover {
+            border-color: var(--neon-cyan);
+            box-shadow: 
+                0 8px 30px rgba(0, 217, 255, 0.4),
+                inset 0 1px 0 rgba(0, 217, 255, 0.2);
+            transform: translateY(-2px);
+        }
+
+        .panel::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: linear-gradient(90deg, transparent, var(--neon-cyan), transparent);
+            animation: panel-scan 3s linear infinite;
+        }
+
+        @keyframes panel-scan {
+            0% { opacity: 0.3; }
+            50% { opacity: 1; }
+            100% { opacity: 0.3; }
+        }
+
+        .panel-title {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.9em;
+            color: var(--neon-cyan);
+            text-transform: uppercase;
+            letter-spacing: 3px;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid var(--grid-blue);
+            font-weight: 600;
+        }
+
+        .panel-large {
+            grid-column: span 2;
+        }
+
+        .panel-full {
+            grid-column: span 3;
+        }
+
+        /* 3D Submarine container */
+        #submarine-container {
+            height: 400px;
+            position: relative;
+            background: radial-gradient(ellipse at center, rgba(0, 100, 150, 0.2) 0%, rgba(2, 8, 21, 0.9) 70%);
+            border-radius: 8px;
+        }
+
+        #submarine-canvas {
+            width: 100%;
+            height: 100%;
+            border-radius: 8px;
+        }
+
+        /* Chart containers */
+        .chart-container {
+            height: 300px;
+            position: relative;
+        }
+
+        .chart-container-small {
+            height: 250px;
+        }
+
+        /* Corner decorations */
+        .panel::after {
+            content: '';
+            position: absolute;
+            width: 20px;
+            height: 20px;
+            border: 2px solid var(--neon-cyan);
+            top: 10px;
+            right: 10px;
+            border-left: none;
+            border-bottom: none;
+            opacity: 0.5;
+        }
+
+        /* Metrics display */
+        .metrics {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .metric-box {
+            background: rgba(0, 217, 255, 0.05);
+            border: 1px solid var(--grid-blue);
+            border-left: 3px solid var(--neon-cyan);
+            padding: 15px;
+            border-radius: 4px;
+        }
+
+        .metric-label {
+            font-size: 0.75em;
+            color: var(--text-dim);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 5px;
+        }
+
+        .metric-value {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.8em;
+            color: var(--sonar-green);
+            font-weight: 700;
+        }
+
+        .metric-unit {
+            font-size: 0.6em;
+            color: var(--text-dim);
+            margin-left: 5px;
+        }
+
+        /* Warning indicator */
+        .warning-active {
+            animation: warning-blink 1s ease-in-out infinite;
+        }
+
+        @keyframes warning-blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.3; }
+        }
+
+        /* Loading animation */
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: var(--neon-cyan);
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.2em;
+            letter-spacing: 3px;
+        }
+
+        .loading::after {
+            content: '...';
+            animation: dots 1.5s steps(4, end) infinite;
+        }
+
+        @keyframes dots {
+            0%, 20% { content: '.'; }
+            40% { content: '..'; }
+            60%, 100% { content: '...'; }
+        }
+
+        /* Responsive */
+        @media (max-width: 1400px) {
+            .dashboard-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+            .panel-large, .panel-full {
+                grid-column: span 2;
+            }
+        }
+
+        @media (max-width: 900px) {
+            .dashboard-grid {
+                grid-template-columns: 1fr;
+            }
+            .panel-large, .panel-full {
+                grid-column: span 1;
+            }
+            .header h1 {
+                font-size: 2em;
+                letter-spacing: 4px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Diagnostic Overlay -->
+    <div id="diagnostic-overlay" style="
+        position: fixed; top: 0; left: 0; width: 100%; height: 100%; 
+        background: #020815; z-index: 9999; 
+        display: flex; flex-direction: column; align-items: center; justify-content: center;
+        font-family: 'Orbitron', sans-serif; text-align: center; color: #00d9ff;
+    ">
+        <div class="loading" id="diag-status">INITIALIZING TACTICAL SYSTEMS</div>
+        <div id="diag-health" style="margin-top: 10px; font-size: 0.7em; color: var(--text-dim);">
+            Checking Plotly... [WAIT] | Checking Three.js... [WAIT]
+        </div>
+        <div id="diag-error" style="display: none; color: #ff3366; margin-top: 20px; max-width: 80%; font-family: 'Share Tech Mono', monospace;"></div>
+        
+        <div id="diag-help" style="margin-top: 20px; font-size: 0.8em; color: #5a7a99; max-width: 500px;">
+            <p>If stuck: Your environment may be blocking external scripts.</p>
+            <p style="margin-top: 10px;">TIP: Download 'plotly.min.js' and 'three.min.js' and place them in a folder named 'outputs/libs/' to enable 100% offline mode.</p>
+        </div>
+
+        <button onclick="forceStart()" style="
+            margin-top: 40px; background: transparent; border: 1px solid #1a3a5c; 
+            color: #00d9ff; padding: 10px 30px; cursor: pointer; font-family: 'Orbitron';
+            letter-spacing: 2px;
+        ">INITIALIZE HUD (Force Start)</button>
+    </div>
+
+    <div class="main-container">
+        <div class="header">
+            <h1>⚓ TACTICAL COMMAND</h1>
+            <div class="subtitle">SUBMARINE OPERATIONS INTERFACE</div>
+        </div>
+
+        <div class="status-bar" id="status-bar">
+            <div class="status-item">
+                <div class="status-label">System Status</div>
+                <div class="status-value">OPERATIONAL</div>
+            </div>
+            <div class="status-item">
+                <div class="status-label">Mission Time</div>
+                <div class="status-value" id="mission-time">00:00:00</div>
+            </div>
+            <div class="status-item">
+                <div class="status-label">Depth</div>
+                <div class="status-value" id="current-depth">0 M</div>
+            </div>
+            <div class="status-item">
+                <div class="status-label">Speed</div>
+                <div class="status-value" id="current-speed">0 KTS</div>
+            </div>
+        </div>
+
+        <div class="dashboard-grid">
+            <!-- 3D Submarine Model -->
+            <div class="panel panel-large">
+                <div class="panel-title">◈ VIRTUAL VESSEL MODEL</div>
+                <div id="submarine-container">
+                    <canvas id="submarine-canvas"></canvas>
+                </div>
+            </div>
+
+            <!-- Radar Targeting -->
+            <div class="panel">
+                <div class="panel-title">◈ RADAR TARGETING</div>
+                <div id="radar-chart" class="chart-container-small"></div>
+            </div>
+
+            <!-- Sonar Waveform -->
+            <div class="panel panel-large">
+                <div class="panel-title">◈ SONAR WAVEFORM ANALYSIS</div>
+                <div id="sonar-chart" class="chart-container-small"></div>
+            </div>
+
+            <!-- Seafloor Mesh -->
+            <div class="panel">
+                <div class="panel-title">◈ TERRAIN MAPPING</div>
+                <div id="seafloor-chart" class="chart-container-small"></div>
+            </div>
+
+            <!-- Depth Signal -->
+            <div class="panel">
+                <div class="panel-title">◈ DEPTH PROFILE</div>
+                <div id="depth-chart" class="chart-container-small"></div>
+            </div>
+
+            <!-- Engine Status -->
+            <div class="panel">
+                <div class="panel-title">◈ ENGINE TEMPERATURE</div>
+                <div id="engine-chart" class="chart-container-small"></div>
+            </div>
+
+            <!-- Hull Stress -->
+            <div class="panel">
+                <div class="panel-title">◈ HULL INTEGRITY</div>
+                <div id="hull-chart" class="chart-container-small"></div>
+            </div>
+
+            <!-- Navigation Track -->
+            <div class="panel">
+                <div class="panel-title">◈ NAVIGATION TRACK</div>
+                <div id="nav-chart" class="chart-container-small"></div>
+            </div>
+
+            <!-- Power Levels -->
+            <div class="panel">
+                <div class="panel-title">◈ POWER SYSTEMS</div>
+                <div id="power-chart" class="chart-container-small"></div>
+            </div>
+
+            <!-- Safety Index -->
+            <div class="panel">
+                <div class="panel-title">◈ SAFETY INDEX</div>
+                <div id="safety-chart" class="chart-container-small"></div>
+            </div>
+
+            <!-- System Metrics -->
+            <div class="panel panel-full">
+                <div class="panel-title">◈ CRITICAL PARAMETERS</div>
+                <div class="metrics" id="metrics-display"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Color scheme
+        const COLORS = {
+            bg: '#020815',
+            grid: '#1a3a5c',
+            neon: '#00d9ff',
+            green: '#00ff9c',
+            red: '#ff3366',
+            orange: '#ffaa00',
+            text: '#b8e6ff'
+        };
+
+        // Chart layout template
+        const baseLayout = {
+            paper_bgcolor: COLORS.bg,
+            plot_bgcolor: COLORS.bg,
+            font: { color: COLORS.text, family: 'Share Tech Mono, monospace', size: 11 },
+            margin: { l: 40, r: 20, t: 20, b: 40 },
+            xaxis: { 
+                showgrid: true, 
+                gridcolor: COLORS.grid,
+                gridwidth: 1,
+                zeroline: false,
+                color: COLORS.text
+            },
+            yaxis: { 
+                showgrid: true, 
+                gridcolor: COLORS.grid,
+                gridwidth: 1,
+                zeroline: false,
+                color: COLORS.text
+            },
+            showlegend: false
+        };
+
+        const config = { 
+            responsive: true, 
+            displayModeBar: false 
+        };
+
+        // THREE.js Submarine Setup
+        let scene, camera, renderer, submarine;
+        
+        function initSubmarine() {
+            const container = document.getElementById('submarine-canvas');
+            const width = container.clientWidth;
+            const height = container.clientHeight;
+
+            // Scene
+            scene = new THREE.Scene();
+            scene.fog = new THREE.FogExp2(0x020815, 0.002);
+
+            // Camera
+            camera = new THREE.PerspectiveCamera(60, width / height, 0.1, 1000);
+            camera.position.set(0, 5, 15);
+            camera.lookAt(0, 0, 0);
+
+            // Renderer
+            renderer = new THREE.WebGLRenderer({ 
+                canvas: container, 
+                antialias: true, 
+                alpha: true 
+            });
+            renderer.setSize(width, height);
+            renderer.setClearColor(0x020815, 0.5);
+
+            // Lights
+            const ambientLight = new THREE.AmbientLight(0x00d9ff, 0.4);
+            scene.add(ambientLight);
+
+            const directionalLight = new THREE.DirectionalLight(0x00d9ff, 0.8);
+            directionalLight.position.set(10, 10, 10);
+            scene.add(directionalLight);
+
+            const pointLight = new THREE.PointLight(0x00ff9c, 0.5);
+            pointLight.position.set(-10, 5, 5);
+            scene.add(pointLight);
+
+            // Create Submarine
+            const submarineGroup = new THREE.Group();
+
+            // Main hull (cylinder)
+            const hullGeometry = new THREE.CylinderGeometry(0.8, 0.8, 8, 32);
+            const hullMaterial = new THREE.MeshPhongMaterial({ 
+                color: 0x1a3a5c,
+                transparent: true,
+                opacity: 0.7,
+                emissive: 0x00d9ff,
+                emissiveIntensity: 0.2,
+                shininess: 100
+            });
+            const hull = new THREE.Mesh(hullGeometry, hullMaterial);
+            hull.rotation.z = Math.PI / 2;
+            submarineGroup.add(hull);
+
+            // Conning tower
+            const towerGeometry = new THREE.BoxGeometry(1.5, 1.5, 1);
+            const towerMaterial = new THREE.MeshPhongMaterial({ 
+                color: 0x0a1628,
+                transparent: true,
+                opacity: 0.8,
+                emissive: 0x00d9ff,
+                emissiveIntensity: 0.3
+            });
+            const tower = new THREE.Mesh(towerGeometry, towerMaterial);
+            tower.position.y = 1.2;
+            submarineGroup.add(tower);
+
+            // Propeller (back)
+            const propGeometry = new THREE.TorusGeometry(0.6, 0.1, 8, 6);
+            const propMaterial = new THREE.MeshPhongMaterial({ 
+                color: 0x00d9ff,
+                transparent: true,
+                opacity: 0.6,
+                emissive: 0x00d9ff,
+                emissiveIntensity: 0.5
+            });
+            const propeller = new THREE.Mesh(propGeometry, propMaterial);
+            propeller.position.x = -4.5;
+            propeller.rotation.y = Math.PI / 2;
+            submarineGroup.add(propeller);
+
+            // Nose cone
+            const noseGeometry = new THREE.SphereGeometry(0.8, 16, 16, 0, Math.PI);
+            const noseMaterial = new THREE.MeshPhongMaterial({ 
+                color: 0x0a1628,
+                transparent: true,
+                opacity: 0.7,
+                emissive: 0x00d9ff,
+                emissiveIntensity: 0.2
+            });
+            const nose = new THREE.Mesh(noseGeometry, noseMaterial);
+            nose.position.x = 4;
+            nose.rotation.z = -Math.PI / 2;
+            submarineGroup.add(nose);
+
+            // Add wireframe overlay
+            const wireframeGeometry = new THREE.EdgesGeometry(hullGeometry);
+            const wireframeMaterial = new THREE.LineBasicMaterial({ 
+                color: 0x00d9ff, 
+                transparent: true, 
+                opacity: 0.3 
+            });
+            const wireframe = new THREE.LineSegments(wireframeGeometry, wireframeMaterial);
+            wireframe.rotation.z = Math.PI / 2;
+            submarineGroup.add(wireframe);
+
+            submarine = submarineGroup;
+            scene.add(submarine);
+
+            // Underwater particles
+            const particlesGeometry = new THREE.BufferGeometry();
+            const particlesCount = 200;
+            const positions = new Float32Array(particlesCount * 3);
+
+            for (let i = 0; i < particlesCount * 3; i++) {
+                positions[i] = (Math.random() - 0.5) * 50;
+            }
+
+            particlesGeometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+            const particlesMaterial = new THREE.PointsMaterial({ 
+                color: 0x00d9ff, 
+                size: 0.05,
+                transparent: true,
+                opacity: 0.6
+            });
+            const particles = new THREE.Points(particlesGeometry, particlesMaterial);
+            scene.add(particles);
+
+            animate();
+        }
+
+        function animate() {
+            requestAnimationFrame(animate);
+
+            // Rotate submarine
+            if (submarine) {
+                submarine.rotation.y += 0.005;
+                submarine.rotation.x = Math.sin(Date.now() * 0.0005) * 0.1;
+            }
+
+            renderer.render(scene, camera);
+        }
+
+        function reportError(msg, details = "") {
+            console.error("System Error:", msg, details);
+            const overlay = document.getElementById('diagnostic-overlay');
+            const status = document.getElementById('diag-status');
+            const errorDiv = document.getElementById('diag-error');
+            const health = document.getElementById('diag-health');
+            
+            overlay.style.display = 'flex';
+            status.textContent = "CRITICAL SYSTEM ERROR";
+            status.classList.remove('loading');
+            if (health) health.style.display = 'none';
+            errorDiv.style.display = 'block';
+            errorDiv.innerHTML = `<strong>${msg}</strong><br><br><small>${details}</small><br><br>Check browser console for stack trace.`;
+        }
+
+        function forceStart() {
+            console.log("User requested manual bypass.");
+            document.getElementById('diagnostic-overlay').style.display = 'none';
+        }
+
+        // Load and visualize data
+        async function loadDashboard() {
+            try {
+                // Update Health Display
+                const health = document.getElementById('diag-health');
+                const pStatus = typeof Plotly !== 'undefined' ? "OK" : "MISSING";
+                const tStatus = typeof THREE !== 'undefined' ? "OK" : "MISSING";
+                health.innerHTML = `Plotly: [${pStatus}] | Three.js: [${tStatus}]`;
+
+                // 1. Check libraries
+                if (typeof Plotly === 'undefined') {
+                    throw new Error("Plotly.js failed to load. This usually means you are offline or a browser extension is blocking the library. Check your internet connection.");
+                }
+                if (typeof THREE === 'undefined') {
+                    throw new Error("Three.js failed to load. Check your internet connection.");
+                }
+
+                // 2. Load Data
+                const csvText = "time,depth,speed,engine_temp,hull_stress,fuel,oxygen,battery,position_x,position_y\r\n0,50.0,15.0,60.0,50.0,100.0,100.0,100.0,0.0,0.0\r\n1,155.81628684873152,15.111631545182206,92.16632870466648,143.138441988446,99.39776736909636,99.8,99.69418371315126,1.5108609319616038,0.030221248246455692\r\n2,155.49096261872262,15.26503012628496,95.2676986990921,135.4198286008904,98.79246676657066,99.6,99.38869275053253,3.036142904998301,0.09126508735536044\r\n3,157.63596973500808,16.28975070595396,91.18924833347054,124.16068733180147,98.16667175245158,99.39999999999999,99.08105678079751,4.662186700007613,0.18894495904339648\r\n4,164.5036736200616,14.080066409317508,82.98537932109592,126.62896151762106,97.58507042426523,99.19999999999999,98.76655310717744,6.065690122173802,0.3014653788600202\r\n5,161.52545766766937,16.551267128867888,90.37846203117215,116.63969182048176,96.95404508168787,98.99999999999999,98.45502764950977,7.712548095559084,0.4667023335909421\r\n6,177.1951769241139,16.25182473282016,92.70623407970409,124.35010659992237,96.32900858703147,98.79999999999998,98.12783247258565,9.326043289871816,0.6612565147147975\r\n7,170.40026694080393,16.825411626987123,90.19784252170733,138.9571136538587,95.69250035449173,98.59999999999998,97.80743220564484,10.992122463462291,0.8960435490749109\r\n8,173.34854566475948,16.655397961749976,91.50567608681176,155.19705467746914,95.05939239525674,98.39999999999998,97.48408365998007,12.636388791794129,1.1613943624461682\r\n9,179.4845345424443,16.117116741600253,94.70186821951008,127.53383077151193,94.43705006042474,98.19999999999997,97.15459912543763,14.222061157009454,1.4499384159564586\r\n10,183.763787654639,15.437457569141241,86.8903569915872,143.85050618601076,93.82830090904191,97.99999999999997,96.82083533778298,15.735034778045218,1.7566333524003028\r\n11,189.54289999283878,17.784804425843266,95.2226640045218,141.76041304052652,93.17260482052505,97.79999999999997,96.48129243779013,17.47064930564763,2.144750469042178\r\n12,181.54922427902792,17.10336815858047,92.82482000428156,151.34583440170314,92.53053745735345,97.59999999999997,96.1497432135111,19.131964404678055,2.5513020222466585\r\n13,193.7079281182229,16.262891873317464,93.49803565481932,143.00314125494828,91.9052796198871,97.39999999999996,95.80603528539287,20.703593976863978,2.969389344062148\r\n14,191.60657805407016,18.832764725029325,100.0,155.11609021819706,91.22862432538652,97.19999999999996,95.4644287073388,22.513527072605648,3.4898434350462324\r\n15,193.7464662443071,18.098981424265457,97.19175314274162,156.62868439337714,90.56664469690121,96.99999999999996,95.12068224109449,24.24258880966638,4.0247049081321\r\n16,198.44478390390367,18.401121477833797,93.48323803364951,137.26032571114513,89.89862226734454,96.79999999999995,94.77223745719057,25.989288433586115,4.603542657608255\r\n17,207.7449010513671,20.112642054272285,100.0,163.90777950460378,89.1963694262591,96.59999999999995,94.4144925561392,27.885417146862796,5.274273309003087\r\n18,208.27242746474172,18.271514793532294,97.62721640358983,169.51657939703057,88.53093913038845,96.39999999999995,94.05622012867445,29.595442412767923,5.917931695469692\r\n19,209.00436030032552,20.631721179760873,93.40420704725251,162.72120519391498,87.81830470679323,96.19999999999995,93.69721576837412,31.511437395839803,6.68320446594916\r\n20,212.27221564816458,18.908347573573614,98.09197747675374,136.26041867807334,87.14013775532176,95.99999999999994,93.33494355272595,33.25301153694658,7.4195302027388434\r\n21,213.32340928458154,19.69422869948183,100.0,151.4790024595543,86.44625318133212,95.79999999999994,92.97162014344136,35.05126977829439,8.222582964454794\r\n22,212.8925160105807,18.95427975672264,100.0,159.73376910188722,85.76716758619767,95.59999999999994,92.60872762743077,36.76616139179752,9.029920542483769\r\n23,216.72503298907682,20.07708713441596,100.0,168.04896639986728,85.06562584350935,95.39999999999993,92.24200259444169,38.56517379878062,9.921239025154344\r\n24,218.22534362056552,19.332533283238362,97.48874210708026,144.47752232896158,84.37897517784458,95.19999999999993,91.87377725082112,40.27995968545002,10.813975153220554\r\n25,225.49828670492658,20.00597836895782,100.0,160.40327201871185,83.67885561046543,94.99999999999993,91.49827896411618,42.03564946046536,11.773112848704717\r\n26,219.14067358113192,19.397145604320606,97.7661476590609,151.54756409834977,82.99091269837902,94.79999999999993,91.12913829053504,43.718970959108304,12.736918486869701\r\n27,227.5262624044183,20.282667645947836,100.0,165.50890933052753,82.28525934546006,94.59999999999992,90.75161202813061,45.45863297122297,13.779723431221692\r\n28,231.64857832305492,19.852802734176134,93.94929182245515,165.5591504070353,81.58820329077655,94.39999999999992,90.36996344980754,47.140671829670154,14.834276911465725\r\n29,232.60083128603043,22.426807067673227,100.0,169.31588906635133,80.8396671494231,94.19999999999992,89.9873626185215,49.016590476566414,16.063319621355536\r\n30,233.97353963226342,18.81879689540074,100.0,174.50610014299943,80.16329121151509,93.99999999999991,89.60338907888924,50.569772807319005,17.125908823889326\r\n31,239.85618834116778,19.089531366152045,100.0,155.9095835426611,79.48150058419205,93.79999999999991,89.21353289054807,52.12342863998849,18.23507771608073\r\n32,240.49380745000389,22.188323641017504,100.0,164.58392642897422,78.73773411137171,93.59999999999991,88.82303908309805,53.90314466669088,19.560154289069636\r\n33,239.61899283158175,19.480849488153396,94.3097086831084,170.49512616385115,78.04811712160864,93.3999999999999,88.43342009026647,55.44211664255194,20.754558000264126\r\n34,235.27141759110756,20.431916482897524,98.10556026309364,183.1350528457292,77.3394787919507,93.1999999999999,88.04814867267535,57.03084672744179,22.039302655441517\r\n35,238.02823146369434,19.59786821816401,100.0,156.70547256750763,76.64752142758742,92.9999999999999,87.66012044121166,58.529774366851164,23.301831989270983\r\n36,244.34120826974325,21.176380908673405,97.53031211366313,174.01694272019466,75.92399380941396,92.7999999999999,87.26577923294191,60.12182681581222,24.698170087171842\r\n37,245.65918292939546,20.58819888665381,97.46554564067338,159.62502533385498,75.21222983168089,92.5999999999999,86.8701200500125,61.64220057167876,26.08640745031851\r\n38,248.0205026673728,20.02848511167026,100.0,177.47473342865615,74.51166012944748,92.39999999999989,86.47209954734512,63.093937296631424,27.466212740969215\r\n39,242.95569493382686,19.87705227218035,100.0,164.33433328664975,73.81411908400388,92.19999999999989,86.07914385241129,64.50702385223849,28.864124918708736\r\n40,256.52266269205506,20.020320055040195,96.46672961847244,184.82686743236582,73.11371268290307,91.99999999999989,85.67262118971924,65.9018529828009,30.30029477203283\r\n41,243.05037027864594,20.223896446909333,100.0,163.31836195580584,72.40923475396488,91.79999999999988,85.27957081944058,67.28157008780792,31.778956526831465\r\n42,253.36185364506764,19.728827760180867,100.0,195.6488566490733,71.71465819876127,91.59999999999988,84.8762089657955,68.59839600054259,33.24805011250234\r\n43,247.8297425114482,18.430757789634995,94.19297229039343,165.75676840606974,71.04604304296858,91.39999999999988,84.47837922328405,69.80088769540403,34.64481138444225\r\n44,249.07283184643512,19.383633993914593,99.59734038581924,182.8082484135778,70.35837036309029,91.19999999999987,84.07930639143761,71.03591815319895,36.13878341778802\r\n45,249.81450811979497,20.343900061596923,99.89382962347999,200.0,69.65149236185835,90.99999999999987,83.67949188331781,72.30051526037803,37.732375854290126\r\n46,253.05817115175498,17.87136850446732,92.5300595147513,181.35380972830936,68.99406499176901,90.79999999999987,83.27643371216605,73.38319878705897,39.154224827732236\r\n47,248.88183336994385,19.27136725804631,99.96244738981326,173.71262755840317,68.30863764660809,90.59999999999987,82.8775518787961,74.51980095053618,40.710499701243954\r\n48,245.7233917138085,16.862468678069888,92.38539249993872,181.42568380013898,67.6713882730467,90.39999999999986,82.48182848708228,75.48689723067557,42.091858917425405\r\n49,250.87498858200584,16.94308473196053,94.40571224147459,179.29066808829128,67.0325265784075,90.19999999999986,82.08095349850026,76.43066525142281,43.49897764921699\r\n50,245.12150859417082,18.146085826465313,96.46679780826862,161.13105131877916,66.3696048618782,89.99999999999986,81.68583198990609,77.41110245287484,45.025918120297426\r\n51,250.95541784698827,18.34920311332532,99.94755995617646,186.01572944384316,65.7026207996117,89.79999999999986,81.2848765720591,78.37143726708636,46.5894684372217\r\n52,241.7936446985276,16.639681819192198,94.82446944001038,176.03468185838588,65.06982716322786,89.59999999999985,80.89308292736057,79.21377166816467,48.024481631307246\r\n53,250.66310395773698,21.212884197104135,100.0,186.6872083806745,64.34556947928577,89.39999999999985,80.49241982340283,80.25081035413513,49.874999213876556\r\n54,252.15477190528554,17.78829065247495,94.63077357102885,183.66707815757545,63.68980366623627,89.19999999999985,80.09026505149754,81.08922294760293,51.44385139508544\r\n55,242.7093393030621,16.67148635352165,91.88688206355599,172.1734110453943,63.056373939165844,88.99999999999984,79.69755571219447,81.84543510243861,52.92962652922767\r\n56,257.2281665818042,14.807675558187778,91.6741316874991,162.48692457900557,62.46022042800209,88.79999999999984,79.29032754561266,82.49057953352492,54.26246606098077\r\n57,242.27034943979427,17.526340658680088,95.24552137464656,160.35772694060407,61.80969361482849,88.59999999999984,78.89805719617286,83.2224698868816,55.854968079662214\r\n58,239.92349052379595,16.875844395004588,91.56058889485777,172.12633115771774,61.1721767269284,88.39999999999984,78.50813370564906,83.89638906278506,57.4021507401111\r\n59,242.49398929098862,15.30051288919932,97.03285804637461,177.58618486867442,60.56616646914441,88.19999999999983,78.11563971635806,84.4792235812892,58.81684536113911\r\n60,230.80402974928015,15.892054355068764,89.79874931583237,173.92634822260231,59.94832538204304,87.99999999999983,77.73483568660878,85.0550844943016,60.298046942663085\r\n61,235.52972788864352,15.342586769695286,92.20013537633194,176.42241588602297,59.341473646649135,87.79999999999983,77.34930595872012,85.58232596239066,61.73886827863211\r\n62,231.9540117264773,14.873402076325505,88.32196821916814,159.44371353750154,58.74400560512263,87.59999999999982,76.96735194699365,86.0654085355261,63.14557084874893\r\n63,245.14820786629286,15.362945474125212,86.9432390852453,181.7527234036942,58.13674669564013,87.39999999999982,76.57220373912735,86.53523338437422,64.60826204917856\r\n64,245.20125728165777,15.740594543413247,86.92307918896445,167.75828791216637,57.52193480477187,87.19999999999982,76.17700248184568,86.98654017079886,66.11623597147576\r\n65,239.10059095852915,13.751354861730677,88.83416800790003,177.29663601355796,56.94690770753726,86.99999999999982,75.78790189088714,87.35438730255026,67.44125902523547\r\n66,226.2149880240686,14.151746173221959,78.5796903262367,152.8636175986914,56.36387278407282,86.79999999999981,75.41168690286307,87.70559890237118,68.81216004633957\r\n67,227.58058017815463,12.717706959668153,90.3326478311312,149.48887630947098,55.80951864487946,86.59999999999981,75.0341063226849,87.9965200199621,70.05020915944436\r\n68,224.54938336492054,13.853035067151936,92.02989000150222,147.9160701706659,55.232457943536424,86.3999999999998,74.65955693931998,88.2863790775619,71.40484842229067\r\n69,230.3863399784468,13.492525497477441,84.04052504181104,169.8142047318561,54.66260743358688,86.1999999999998,74.27917059934153,88.54225245272679,72.7296168016244\r\n70,223.3038866516998,12.645866984393106,85.50114022375628,157.7988073572323,54.10969009389902,85.9999999999998,73.90586671268981,88.75719064081017,73.97580342214842\r\n71,220.53390641938012,13.676389838091248,92.11083012461854,147.88879822142155,53.536162297137196,85.7999999999998,73.53533280627043,88.96264484982242,75.32792211443605\r\n72,228.2114849283964,10.835309984003235,81.21526468289971,169.98891452904397,53.01945609745714,85.5999999999998,73.15712132134203,89.10396298116655,76.40219796832453\r\n73,216.45623124022813,11.943367236900908,83.26236772272999,153.29810627352575,52.48058875271912,85.39999999999979,72.7906650901018,89.23602052973598,77.58921145326083\r\n74,209.53712946453783,13.200421392478559,87.47188924285226,147.83946877966238,51.91658032486956,85.19999999999979,72.43112796063726,89.35571089486292,78.90381613372026\r\n75,214.3452137875619,12.449492927164892,87.33757221084666,163.46889531301707,51.36759046632626,84.99999999999979,72.06678274684968,89.44377512404787,80.14564681178122\r\n76,202.99900976891436,11.380529505089436,85.00293982554865,157.60320753879182,50.839979876224476,84.79999999999978,71.71378373708076,89.50155917643711,81.28223183783584\r\n77,204.27275982915552,11.864201697982944,87.56139808333116,146.22066602621945,50.30269584226482,84.59999999999978,71.3595109772516,89.53809078455006,82.46808944350057\r\n78,204.2856240879966,11.358976551646236,82.06490949361081,163.1305805638702,49.7755163112319,84.39999999999978,71.0052253531636,89.55035406860144,83.60392089881107\r\n79,202.79281568336998,12.197569015568078,88.31157445259915,151.6064462580126,49.23156493092054,84.19999999999978,70.65243253748022,89.53912798318053,84.82362613939242\r\n80,199.13702752005602,10.905720766866903,82.78394059119914,148.26708321635115,48.713450515583204,83.99999999999977,70.30329550996017,89.50728379950615,85.91373319946258\r\n81,193.22296784834657,11.652530753305937,80.85039945691146,167.53535668102788,48.18039990051709,83.79999999999977,69.96007254211182,89.44997219976416,87.07757601965027\r\n82,184.67114421907647,9.694425831890216,82.86318428428063,150.25219904916761,47.686511383879285,83.59999999999977,69.62540139789273,89.38293674907746,88.04469812696217\r\n83,189.74096492033578,11.398427003887047,82.76011368923336,135.89793874530957,47.15854284380155,83.39999999999976,69.28566043297239,89.28139338687136,89.18000880128056\r\n84,183.87783780655914,9.964959426419947,82.85527805309314,140.46834508825816,46.65924365527315,83.19999999999976,68.95178259516582,89.1727885304626,90.17056881908181\r\n85,176.21256075282304,10.203667367204089,81.64612909723505,132.46903484837176,46.15517030792907,82.99999999999976,68.625570034413,89.04131989427388,91.18243060564366\r\n86,173.0364684383961,10.662857527744636,82.06061476881544,131.44880246548678,45.64191315737418,82.79999999999976,68.3025335659746,88.88281577043458,92.23686967419894\r\n87,171.56974139330663,10.556787049565392,76.76932107463881,121.71023295288776,45.13077741638287,82.59999999999975,67.98096382458128,88.7050421706657,93.27747242036288\r\n88,167.0834935228262,10.028542478840572,80.98980765447516,148.29530893090862,44.63020656680606,82.39999999999975,67.66388033105845,88.51642851385337,94.262430049382\r\n89,171.69182356358635,10.011196166933379,79.96534371015869,125.82061813541509,44.12998264346739,82.19999999999975,67.34218850749485,88.3085149891283,95.2417218614404\r\n90,164.01943512602477,9.823690772754377,80.61553722652302,123.73740812748915,43.63350882801231,81.99999999999974,67.02816907236883,88.08531867700961,96.19839965999309\r\n91,163.40153018650565,11.598519620486396,82.87075879560223,135.71788231424222,43.101538435602585,81.79999999999974,66.71476754218232,87.79926170838768,97.32242278456434\r\n92,160.93631016404828,9.630324509946842,79.93292646532494,130.5940790898421,42.608931945403654,81.59999999999974,66.40383123201826,87.54312986538392,98.25076969206623\r\n93,154.64644673607322,9.236718022350138,78.54696656747711,132.3032062804911,42.124197584956654,81.39999999999974,66.09918478528219,87.27970877305336,99.13608258949823\r\n94,158.08164067430562,10.959654538264703,88.37885644906407,121.36734470827231,41.60500449419136,81.19999999999973,65.79110314460787,86.94620629797829,100.1800731905574\r\n95,151.85446460408647,10.186878060861462,86.94316492137594,117.84424944849172,41.101266932974134,80.99999999999973,65.48924868000378,86.61687515837957,101.14405755078282\r\n96,139.96397644633814,9.419784310376775,72.46788144782413,114.72443800636145,40.6128712467666,80.79999999999973,65.19928470355744,86.29457756680836,102.02918331981658\r\n97,137.04313200163406,10.197661106642641,81.42059014061677,137.2832743929759,40.10891802463375,80.59999999999972,64.9122415715558,85.92657163338401,102.9802325054131\r\n98,142.27730232634036,9.510833281215936,76.3264225483868,126.05784287823523,39.618701359009435,80.39999999999972,64.61996426922946,85.56568138606768,103.86018575782074\r\n99,127.62426455057198,11.97194341884525,87.48220719985436,109.12037575423894,39.07926249063253,80.19999999999972,64.34234000467887,85.089343049611,104.95853728691424\r\n100,122.37753106699708,11.55925100084972,82.77488246594159,123.56692865323316,38.54807747061554,79.99999999999972,64.06996247361187,84.6083084759252,106.00961700602473\r\n101,119.71001080285009,9.682881633866694,79.38149436688794,110.32481133907247,38.054419837938205,79.79999999999971,63.80025246280902,84.18783094240861,106.88184439103539\r\n102,122.19556243992066,10.993776520708836,78.78469175326988,109.6739863697474,37.53454430752403,79.59999999999971,63.5280569003691,83.69071857495172,107.86241081713527\r\n103,121.83949948322577,10.985605626715227,84.10605588769712,99.6733288232342,37.01483219498973,79.39999999999971,63.25621740088588,83.17447957472277,108.83211830112195\r\n104,110.3915367934795,11.860403543297744,84.71774912253426,97.71090303117421,36.47762412412378,79.1999999999997,62.9958258640924,82.5963061293407,109.86768924951406\r\n105,122.67743710865064,10.821002167159898,85.17989588651128,112.0139033684264,35.96120408078058,78.9999999999997,62.723148426983755,82.05001205014497,110.80176829223608\r\n106,122.1239587447688,12.594003631323698,84.44111481721018,120.77768888192796,35.40932400815411,78.7999999999997,62.45102446823899,81.39259476479707,111.87596184443407\r\n107,111.98805880854506,12.35103077827157,81.80729117480283,112.85454400425694,34.86230339258868,78.5999999999997,62.18903640943045,80.72692181981354,112.91632675309597\r\n108,111.0400781047627,9.37743807579695,75.20510061359658,85.12771727478034,34.37475463107274,78.3999999999997,61.92799633132569,80.2058183865397,113.69595144516536\r\n109,101.43686249382044,12.01715570335149,88.54138256299106,101.45937905110797,33.83441151700571,78.19999999999969,61.67655946883187,79.51817922717369,114.68148312831529\r\n110,108.01537286902199,10.092196913933149,75.07424650980084,103.4522094455448,33.33256757872705,77.99999999999969,61.41854409596285,78.92425231123264,115.4974336194707\r\n111,98.9367131538472,11.621105965524597,77.03988563092958,98.57715618179571,32.80014545941656,77.79999999999968,61.169607382809005,78.22169571086636,116.42313079560407\r\n112,87.69699440614751,12.51333935946843,86.1264734572274,84.44969933980019,32.2498786722272,77.59999999999968,60.93191038840286,77.44541617319621,117.40457192916574\r\n113,88.91493609196151,10.982208574956003,81.7763798580925,104.00889125099314,31.730234500728077,77.39999999999968,60.6929954523109,76.74703247225533,118.25212679942399\r\n114,83.8855806740504,12.750618802529656,83.910464749942,84.01406201440176,31.175222124677482,77.19999999999968,60.459109871636855,75.91667435682658,119.21974666208486\r\n115,85.67697724854202,11.423362290084334,81.18577666412712,80.85970969838252,30.646754878875797,76.99999999999967,60.22343289438832,75.15556311919904,120.07159274211475\r\n116,93.50454170535693,12.712252654902942,83.32532878582812,98.89206996002068,30.092509825777736,76.79999999999967,59.97992835268296,74.28978767668761,121.00242385395245\r\n117,80.66174383314846,12.680210311267478,87.20292072266524,97.90594901704729,29.538905619552384,76.59999999999967,59.749266608849815,73.40779875025217,121.91345232168823\r\n118,76.18975777098771,12.554798435204141,84.28444177895335,65.07566723813801,28.987809650848302,76.39999999999966,59.52307685107883,72.5166685026587,122.79782583967146\r\n119,68.96424445665826,14.73160019309582,94.3981035266955,81.99176183276535,28.393177646986384,76.19999999999966,59.30411260662217,71.45048679529415,123.81441671577326\r\n120,77.202535284486,13.914172663548907,97.06498775246354,99.79701675658877,27.814894193715404,75.99999999999966,59.076910071337686,70.42446444738847,124.75426784797912\r\n121,71.54379459375927,12.889070617902613,80.95880227503251,87.80653365555187,27.25711278135735,75.79999999999966,58.85536627674393,69.45681153568623,125.60569562319378\r\n122,66.3517158094457,12.666933769041846,83.39414888535612,72.3603778685789,26.70377410597651,75.59999999999965,58.639014560934484,68.48929187803559,126.42326386080609\r\n123,76.60799706892179,15.217680212686867,90.41144250142388,103.10343992336117,26.099420501722772,75.39999999999965,58.41240656386557,67.30753205428707,127.3820243259536\r\n124,66.68886105031892,13.723268784584254,92.01590980097748,88.73353096200604,25.524955126031085,75.19999999999965,58.19571770281525,66.2247459091639,128.22514663337333\r\n125,59.33850850448373,14.643765239178608,86.66067571820294,65.8412569425985,24.932079821247513,74.99999999999964,57.98637919431077,65.0515700062703,129.10153519141795\r\n126,67.47331049629939,16.99348614289188,89.79126956432634,89.36634761505542,24.292210098389674,74.79999999999964,57.768905883814476,63.670081088541025,130.09111797374482\r\n127,58.003726181550796,14.846699573843082,87.91621737496956,70.36195539397724,23.69527610691281,74.59999999999964,57.560902157632924,62.44606678363449,130.93137618628649\r\n128,60.01265770687734,14.75179590784143,90.31496229302238,79.5039477589473,23.100240188755983,74.39999999999964,57.35088949992605,61.21342327332196,131.7417741141901\r\n129,57.18866609072246,14.922646867283188,88.11497974286138,86.14824530361878,22.501787251410317,74.19999999999963,57.143700833835325,59.95035844285277,132.5364571511855\r\n130,59.60313581104572,15.098044695640525,90.49408630756872,87.31543913924075,21.899826357497506,73.99999999999963,56.93409769802428,58.65662397309716,133.31476342642793\r\n131,47.5698812912524,16.86166110424383,91.73545093165012,79.49092733155778,21.26259313541263,73.79999999999963,56.73652781673303,57.194672898562885,134.15491532198718\r\n132,51.023496828335794,14.752824716902369,84.62302212015524,75.99259788078172,20.66753664107458,73.59999999999962,56.535504319904696,55.90111883399979,134.8642644978722\r\n133,55.167013807828276,15.888902642359595,93.69358266105131,60.96830628122454,20.049758588227387,73.39999999999962,56.33033730609687,54.49295157981518,135.60022458919917\r\n134,52.673413991886164,15.813233403320536,89.6709584832346,76.81069370910721,19.433493920160977,73.19999999999962,56.12766389210499,53.07712273135779,136.30450590980533\r\n135,47.94492140707054,16.86566482467326,96.75020807698984,68.20354200830377,18.79618062366751,72.99999999999962,55.92971897069792,51.552344958899376,137.02531049108862\r\n136,55.77722844318014,16.340859901035422,94.27113233581669,92.30430042816909,18.1693634256468,72.79999999999961,55.72394174225474,50.06134221571575,137.69400163270151\r\n137,38.701649610725894,16.887842756769576,95.50690189508076,67.32037094493302,17.531606570511407,72.59999999999961,55.53524009264401,48.506918262823056,138.3541217009067\r\n138,52.486629003510096,17.28821363522518,94.83619663286905,74.68654214783426,16.885842297806903,72.39999999999961,55.3327534636405,46.90244633451092,138.99793311602\r\n139,56.15123735897879,18.346851484116332,97.70651095445827,73.95684901826472,16.218905268124576,72.1999999999996,55.12660222628152,45.18640186055946,139.64697930638155\r\n140,47.66647716984471,17.852374805774325,96.88810603868355,69.62339377671972,15.56185777200909,71.9999999999996,54.92893574911167,43.50431122296037,140.24501270758918\r\n141,51.456548528071984,20.544625523294258,100.0,72.46803894235758,14.850965261543204,71.7999999999996,54.7274792005836,41.55517435269625,140.89438304868963\r\n142,56.028002105070854,18.23676982760783,90.3591660496821,67.93313794336139,14.186229864991047,71.5999999999996,54.52145119847853,39.813809730152016,141.43609052399606\r\n143,40.79330759602766,18.45984197776575,96.97493909310015,87.16102692076666,13.517033025435731,71.3999999999996,54.330657890882506,38.04053131683179,141.94906355183798\r\n144,52.018175985236745,18.749238790436902,99.98669432442428,53.897734902539526,12.842048249626993,71.19999999999959,54.12863971489727,36.22939363735462,142.43395514610035\r\n145,51.90855853052754,19.886269588944494,95.33678044054946,87.39181969733306,12.144322857848103,70.99999999999959,53.92673115636674,34.298520054179455,142.9097328120727\r\n146,52.880203648779734,18.83689518924202,99.5721359768029,99.14703040243383,11.46758495406326,70.79999999999959,53.72385095271796,32.46088929153029,143.32373689885245\r\n147,52.66407001285923,19.626554154264745,97.87502560990876,67.83359131178169,10.775053870977965,70.59999999999958,53.5211868827051,30.537979760945657,143.71671936269738\r\n148,56.58258624078694,18.637456653149265,97.4896120179567,73.5147186527423,10.102304737914979,70.39999999999958,53.31460429646432,28.70487908218973,144.0533048741573\r\n149,55.61037477285358,19.9311779844318,100.0,72.70502339787933,9.403681178226343,70.19999999999958,53.108993921691464,26.737727039046987,144.37397822451607\r\n150,52.758197857219294,18.71123616809139,96.08959255595444,80.15210385905817,8.729456454864515,69.99999999999957,52.90623572383425,24.88532869819405,144.6380312044012\r\n151,58.891149782995974,18.848596007219946,100.0,93.0019534795475,8.052484534720115,69.79999999999957,52.69734457405126,23.014385549873722,144.86665196064848\r\n152,58.277443167707794,21.716394172715496,100.0,66.69217455073972,7.318156651265805,69.59999999999957,52.48906713088355,20.853943315306033,145.08689525735392\r\n153,48.52493052270536,21.392383224920184,100.0,73.70661855224812,6.590308986767401,69.39999999999957,52.290542200360846,18.72182188420683,145.26124778376504\r\n154,60.12949678801013,18.815352122086626,100.0,81.35696021375733,5.914001944325669,69.19999999999956,52.08041270357284,16.843854491571523,145.37706327055176\r\n155,60.68915162495149,20.698760519454574,100.0,82.58341605526705,5.2000267339365775,68.99999999999956,51.86972355194789,14.775768571363937,145.46313008794647\r\n156,57.70216215075813,20.46418508400902,100.0,92.30528153692883,4.490743032256398,68.79999999999956,51.66202138979713,12.729827108261834,145.5073142602868\r\n157,71.23097687694963,19.488744690098407,96.00867491942107,84.35761923747833,3.80096813845443,68.59999999999955,51.44079041292019,10.78095511095581,145.51041814089373\r\n158,65.2505408715632,21.08889822766981,97.10040256619516,97.92077363038774,3.0791901739010337,68.39999999999955,51.22553987204863,8.67242255609396,145.4716012675279\r\n159,65.98321628471493,19.550087816340678,96.06386250690085,66.44304142369977,2.38818841757422,68.19999999999955,51.009556655763916,6.718855537654627,145.3965330270238\r\n160,72.78291376305157,20.020109200305313,96.17033570138747,73.44066916088963,1.687786233568114,67.99999999999955,50.78677374200087,4.7202584951041,145.27966735443434\r\n161,68.97230397754345,21.57327070339139,100.0,69.45472245759066,0.9563208195002861,67.79999999999954,50.567801438023324,2.5695593409056223,145.1106903247883\r\n162,71.49483592397155,19.57672548447776,91.0627910401308,85.20446929680766,0.2647863098107309,67.59999999999954,50.346306602099354,0.6213582015075201,144.9183517498899\r\n163,73.72705713464713,20.478734198070963,100.0,98.12917886280113,0.0,67.39999999999954,50.12257954496471,-1.4121760837671358,144.67643471005\r\n164,75.77892189095725,18.597126874657196,100.0,88.4816452856235,0.0,67.19999999999953,49.89680062307375,-3.25410430922849,144.41985783624847\r\n165,79.51561390252554,19.588895964086696,99.77204621047696,88.31420283202335,0.0,66.99999999999953,49.66728500917123,-5.188468157166992,144.11085143711298\r\n166,78.97864561892037,18.964000227541074,97.82974064443417,84.05507509812254,0.0,66.79999999999953,49.438306363552314,-7.054767716541991,143.77431169060677\r\n167,80.75943354375569,19.50385271534622,98.24277377842988,105.41964665770473,0.0,66.59999999999953,49.20754693000856,-8.966889834692694,143.3898748132159\r\n168,73.61848717080278,20.364501392363863,100.0,66.07534126131989,0.0,66.39999999999952,48.98392844283776,-10.954961607589428,142.94862681559195\r\n169,87.77970624126166,18.76644546621413,93.3103558482748,86.11168624472208,0.0,66.19999999999952,48.746148736596496,-12.778525865072197,142.5054472208505\r\n170,86.62729659823997,20.744706006541072,100.0,106.02919924906158,0.0,65.99999999999952,48.50952143999826,-14.784120292343818,141.97533471743708\r\n171,98.53980606045242,17.707954013120208,93.84234722740109,104.16364864250538,0.0,65.79999999999951,48.26098163393781,-16.486730079984447,141.4886764550618\r\n172,91.6332582276752,19.384983919542954,98.0489916446115,92.06842103834161,0.0,65.59999999999951,48.01934837571014,-18.33955835501516,140.91876119920695\r\n173,104.16920560547221,18.94205045449938,96.80120241154152,113.67790083637858,0.0,65.39999999999951,47.765179170104666,-20.138551580773907,140.32577205269402\r\n174,98.13446542062478,18.930781757355177,99.64086728861551,95.97176831717249,0.0,65.1999999999995,47.51704470468404,-21.924263068740004,139.6972981382059\r\n175,108.14744114870288,16.872506192385657,96.51709344239202,102.22469920992155,0.0,64.9999999999995,47.25889726353534,-23.504300194261496,139.10543892006808\r\n176,106.92846513363975,18.973595190295697,95.83415930896311,89.37961960318428,0.0,64.7999999999995,47.0019687984017,-25.267429506369428,138.4044766006543\r\n177,104.82918764935688,18.324252169676083,92.80721628186332,119.96253564452208,0.0,64.5999999999995,46.74713961075234,-26.95633924283937,137.69358555567214\r\n178,105.31447776362165,19.201560650579463,99.03617370276679,101.69010776310691,0.0,64.3999999999995,46.49182513298872,-28.71085727532069,136.9134151974319\r\n179,116.1494014346398,17.68484100452785,95.25677790178116,119.10771953748511,0.0,64.19999999999949,46.225675731554084,-30.31209387045604,136.1626972877257\r\n180,122.62958842341762,17.21089418767066,93.33095173869975,110.74533797449813,0.0,63.99999999999949,45.95304614313067,-31.855495291999052,135.40108003518282\r\n181,126.81295562791854,15.12016116165543,86.19576605699372,120.83911875418642,0.0,63.799999999999486,45.67623318750275,-33.1977562274801,134.70499935262808\r\n182,129.37124142617319,16.411508475394083,92.87831874998435,118.1614377667033,0.0,63.59999999999948,45.396861946076584,-34.63925288073912,133.92048453248614\r\n183,129.0849511712436,15.578361445165852,91.74425865562475,104.75874780947149,0.0,63.39999999999948,45.11777699490534,-35.992404056616266,133.14858081544327\r\n184,137.11208709284182,14.411865966263399,91.91119884450373,123.28201837055134,0.0,63.19999999999948,44.8306649078125,-37.22970084577479,132.40958456252082\r\n185,139.65463216554642,16.852138410847683,98.7007001550831,129.97101673295452,0.0,62.999999999999474,44.541010275646954,-38.6589307578376,131.51669736435488\r\n186,132.48668856159213,14.342695150799607,86.81093456851218,116.5042547829044,0.0,62.79999999999947,44.258523587085364,-39.85989396308218,130.73259506137626\r\n187,147.60516234594033,14.647797638794207,89.85589557101966,116.24875184943694,0.0,62.59999999999947,43.960918424739425,-41.07014458333935,129.9074446551849\r\n188,145.29062205550412,13.717216030418568,84.66473232250442,109.12846497158873,0.0,62.399999999999466,43.66562780268392,-42.18782720248533,129.11220524525183\r\n189,146.8020237835483,15.927544970889546,89.00689327528326,149.72483254014804,0.0,62.19999999999946,43.36882577890037,-43.46688211639949,128.16305540713924\r\n190,157.47929049262171,14.809080521385827,87.04308770222801,135.74274404040077,0.0,61.99999999999946,43.06134648840775,-44.63823256995518,127.25695012967763\r\n191,155.4602536447369,14.4975346290616,96.67532287292958,126.76952782512195,0.0,61.79999999999946,42.75588623476302,-45.76697173613527,126.34715180150843\r\n192,167.40128711647773,13.425189668759215,86.74541386602755,151.40864991459398,0.0,61.599999999999454,42.43848494764654,-46.79516302178754,125.4839137946237\r\n193,161.82361419260548,15.695834562178009,93.51492493072244,125.28713933736006,0.0,61.39999999999945,42.12666133345394,-47.9768316908513,124.45083520004066\r\n194,171.40739821277106,14.613751317572017,91.09293252179562,120.00145190748097,0.0,61.19999999999945,41.80525393524117,-49.05757928988178,123.46716762259987\r\n195,167.87631292965722,13.154885396337127,86.08647050537412,140.1448774403354,0.0,60.999999999999446,41.48737762231151,-50.01253491660696,122.56241912224546\r\n196,175.6432430969239,11.832259995030258,84.8051135430784,143.92747900130018,0.0,60.79999999999944,41.16173437921459,-50.855030539146206,121.73162137796461\r\n197,180.76892689753143,14.018165435969157,90.53809733558504,144.97626424105007,0.0,60.59999999999944,40.830965452317066,-51.8332858660576,120.72757648988865\r\n198,180.80330779404457,11.051359597607401,83.39157385261257,142.4785307686534,0.0,60.39999999999944,40.500162144523024,-52.588518986851575,119.92076274260116\r\n199,185.6615797287586,11.216225783283704,79.18928194534263,153.36231839770835,0.0,60.199999999999434,40.16450056479427,-53.338489610339785,119.08674759158728\r\n";
+                if (!csvText) throw new Error("No simulation data found in embedded storage.");
+                
+                const data = parseCSV(csvText);
+
+                if (!data || data.length === 0) {
+                    throw new Error("Simulation data is empty or corrupted.");
+                }
+
+                console.log("Tactical Data Ready:", data.length, "entries");
+
+                // 3. Initialize Components
+                // We do this sequentially to catch specific failures
+                const steps = [
+                    { name: "Radar Systems", fn: () => createRadarChart(data) },
+                    { name: "Sonar Arrays", fn: () => createSonarChart(data) },
+                    { name: "Terrain Mapping", fn: () => createSeafloorChart(data) },
+                    { name: "Depth Sensors", fn: () => createDepthChart(data) },
+                    { name: "Engine Monitoring", fn: () => createEngineChart(data) },
+                    { name: "Hull Integrity", fn: () => createHullChart(data) },
+                    { name: "Navigation Track", fn: () => createNavChart(data) },
+                    { name: "Power Systems", fn: () => createPowerChart(data) },
+                    { name: "Safety Index", fn: () => createSafetyChart(data) },
+                    { name: "Metrics Hub", fn: () => updateMetrics(data) },
+                    { name: "Status Systems", fn: () => updateStatusBar(data) },
+                    { name: "3D Virtualization", fn: () => initSubmarine() }
+                ];
+
+                for (const step of steps) {
+                    try {
+                        step.fn();
+                    } catch (e) {
+                        console.warn(`Warning: ${step.name} failed:`, e);
+                        // We decide if this failure is critical. For now, we continue.
+                    }
+                }
+
+                // 4. Hide Overlay
+                document.getElementById('diagnostic-overlay').style.display = 'none';
+                console.log("All systems operational.");
+
+            } catch (error) {
+                reportError(error.message, error.stack);
+            }
+        }
+
+        function parseCSV(csv) {
+            try {
+                const lines = csv.trim().split(/?
+/);
+                if (lines.length < 2) return [];
+                
+                const headers = lines[0].split(',').map(h => h.trim());
+                
+                return lines.slice(1).map(line => {
+                    const values = line.split(',');
+                    const obj = {};
+                    headers.forEach((header, i) => {
+                        const raw = (values[i] || "").trim();
+                        const num = parseFloat(raw);
+                        obj[header] = isNaN(num) ? raw : num;
+                    });
+                    return obj;
+                });
+            } catch (e) {
+                console.error("CSV Parse Error:", e);
+                return [];
+            }
+        }
+
+        function createRadarChart(data) {
+            const theta = data.map((_, i) => (i / data.length) * 360);
+            const r = data.map(d => Math.sqrt(Math.pow(d.position_x, 2) + Math.pow(d.position_y, 2)));
+
+            Plotly.newPlot('radar-chart', [{
+                type: 'scatterpolar',
+                r: r,
+                theta: theta,
+                mode: 'markers+lines',
+                marker: { color: COLORS.neon, size: 4 },
+                line: { color: COLORS.neon, width: 1 }
+            }], {
+                ...baseLayout,
+                polar: {
+                    bgcolor: COLORS.bg,
+                    radialaxis: { gridcolor: COLORS.grid, color: COLORS.text },
+                    angularaxis: { gridcolor: COLORS.grid, color: COLORS.text }
+                }
+            }, config);
+        }
+
+        function createSonarChart(data) {
+            const signal = data.map((d, i) => Math.sin(d.time / 5) + (Math.random() - 0.5) * 0.4);
+
+            Plotly.newPlot('sonar-chart', [{
+                x: data.map(d => d.time),
+                y: signal,
+                type: 'scatter',
+                mode: 'lines',
+                line: { color: COLORS.neon, width: 2 },
+                fill: 'tozeroy',
+                fillcolor: 'rgba(0, 217, 255, 0.1)'
+            }], baseLayout, config);
+        }
+
+        function createSeafloorChart(data) {
+            const size = 30;
+            const x = Array.from({length: size}, (_, i) => i);
+            const y = Array.from({length: size}, (_, i) => i);
+            const z = [];
+            
+            for (let i = 0; i < size; i++) {
+                const row = [];
+                for (let j = 0; j < size; j++) {
+                    row.push(Math.sin(i/3) + Math.cos(j/3));
+                }
+                z.push(row);
+            }
+
+            Plotly.newPlot('seafloor-chart', [{
+                type: 'surface',
+                x: x,
+                y: y,
+                z: z,
+                colorscale: [[0, COLORS.bg], [0.5, COLORS.grid], [1, COLORS.neon]],
+                showscale: false,
+                opacity: 0.9,
+                contours: {
+                    z: { show: true, color: COLORS.neon, width: 1 }
+                }
+            }], {
+                ...baseLayout,
+                scene: {
+                    bgcolor: COLORS.bg,
+                    xaxis: { gridcolor: COLORS.grid, color: COLORS.text },
+                    yaxis: { gridcolor: COLORS.grid, color: COLORS.text },
+                    zaxis: { gridcolor: COLORS.grid, color: COLORS.text },
+                    camera: { eye: { x: 1.5, y: 1.5, z: 1.2 } }
+                }
+            }, config);
+        }
+
+        function createDepthChart(data) {
+            Plotly.newPlot('depth-chart', [{
+                x: data.map(d => d.time),
+                y: data.map(d => d.depth),
+                type: 'scatter',
+                mode: 'lines',
+                line: { color: COLORS.neon, width: 2 },
+                fill: 'tozeroy',
+                fillcolor: 'rgba(0, 217, 255, 0.1)'
+            }], {
+                ...baseLayout,
+                yaxis: { ...baseLayout.yaxis, autorange: 'reversed' }
+            }, config);
+        }
+
+        function createEngineChart(data) {
+            Plotly.newPlot('engine-chart', [{
+                x: data.map(d => d.time),
+                y: data.map(d => d.engine_temp),
+                type: 'scatter',
+                mode: 'lines',
+                line: { color: COLORS.red, width: 2 },
+                fill: 'tozeroy',
+                fillcolor: 'rgba(255, 51, 102, 0.1)'
+            }], baseLayout, config);
+        }
+
+        function createHullChart(data) {
+            Plotly.newPlot('hull-chart', [{
+                x: data.map(d => d.time),
+                y: data.map(d => d.hull_stress),
+                type: 'scatter',
+                mode: 'lines',
+                line: { color: COLORS.orange, width: 2 },
+                fill: 'tozeroy',
+                fillcolor: 'rgba(255, 170, 0, 0.1)'
+            }], baseLayout, config);
+        }
+
+        function createNavChart(data) {
+            Plotly.newPlot('nav-chart', [{
+                x: data.map(d => d.position_x),
+                y: data.map(d => d.position_y),
+                type: 'scatter',
+                mode: 'lines+markers',
+                line: { color: COLORS.neon, width: 2 },
+                marker: { color: COLORS.neon, size: 3 }
+            }], baseLayout, config);
+        }
+
+        function createPowerChart(data) {
+            const last = data[data.length - 1];
+            
+            Plotly.newPlot('power-chart', [{
+                x: ['FUEL', 'OXYGEN', 'BATTERY'],
+                y: [last.fuel, last.oxygen, last.battery],
+                type: 'bar',
+                marker: { 
+                    color: [COLORS.neon, COLORS.green, COLORS.orange],
+                    line: { color: COLORS.text, width: 1 }
+                }
+            }], {
+                ...baseLayout,
+                yaxis: { ...baseLayout.yaxis, range: [0, 100] }
+            }, config);
+        }
+
+        function createSafetyChart(data) {
+            const maxStress = Math.max(...data.map(d => d.hull_stress));
+            const safety = data.map(d => 100 - (d.hull_stress / maxStress) * 100);
+
+            Plotly.newPlot('safety-chart', [{
+                x: data.map(d => d.time),
+                y: safety,
+                type: 'scatter',
+                mode: 'lines',
+                line: { color: COLORS.green, width: 2 },
+                fill: 'tozeroy',
+                fillcolor: 'rgba(0, 255, 156, 0.1)'
+            }], {
+                ...baseLayout,
+                yaxis: { ...baseLayout.yaxis, range: [0, 100] }
+            }, config);
+        }
+
+        function updateMetrics(data) {
+            const last = data[data.length - 1];
+            const container = document.getElementById('metrics-display');
+            
+            const metrics = [
+                { label: 'Speed', value: last.speed.toFixed(1), unit: 'KTS', color: COLORS.neon },
+                { label: 'Depth', value: last.depth.toFixed(1), unit: 'M', color: COLORS.neon },
+                { label: 'Engine Temp', value: last.engine_temp.toFixed(1), unit: '°C', color: COLORS.red },
+                { label: 'Hull Stress', value: last.hull_stress.toFixed(1), unit: 'MPa', color: COLORS.orange },
+                { label: 'Fuel', value: last.fuel.toFixed(0), unit: '%', color: COLORS.green },
+                { label: 'Oxygen', value: last.oxygen.toFixed(0), unit: '%', color: COLORS.green },
+                { label: 'Battery', value: last.battery.toFixed(0), unit: '%', color: COLORS.orange },
+                { label: 'Position X', value: last.position_x.toFixed(2), unit: 'KM', color: COLORS.neon },
+                { label: 'Position Y', value: last.position_y.toFixed(2), unit: 'KM', color: COLORS.neon }
+            ];
+
+            container.innerHTML = metrics.map(m => `
+                <div class="metric-box">
+                    <div class="metric-label">${m.label}</div>
+                    <div class="metric-value" style="color: ${m.color}">
+                        ${m.value}<span class="metric-unit">${m.unit}</span>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function updateStatusBar(data) {
+            const last = data[data.length - 1];
+            document.getElementById('current-depth').textContent = `${last.depth.toFixed(1)} M`;
+            document.getElementById('current-speed').textContent = `${last.speed.toFixed(1)} KTS`;
+
+            // Mission timer
+            let seconds = 0;
+            setInterval(() => {
+                seconds++;
+                const h = Math.floor(seconds / 3600).toString().padStart(2, '0');
+                const m = Math.floor((seconds % 3600) / 60).toString().padStart(2, '0');
+                const s = (seconds % 60).toString().padStart(2, '0');
+                document.getElementById('mission-time').textContent = `${h}:${m}:${s}`;
+            }, 1000);
+        }
+
+        // Initialize dashboard on full window load
+        window.addEventListener('load', () => {
+            console.log("Window loaded. Initializing command systems...");
+            loadDashboard();
+        });
+
+        // Handle window resize
+        window.addEventListener('resize', () => {
+            if (renderer && camera) {
+                const container = document.getElementById('submarine-canvas');
+                camera.aspect = container.clientWidth / container.clientHeight;
+                camera.updateProjectionMatrix();
+                renderer.setSize(container.clientWidth, container.clientHeight);
+            }
+        });
+    </script>
+</body>
+</html>

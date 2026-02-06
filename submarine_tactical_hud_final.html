@@ -1,0 +1,1998 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>⚓ SUBMARINE TACTICAL COMMAND - ULTRA ENHANCED HUD</title>
+    
+    <!-- EXTERNAL DEPENDENCIES -->
+    <script src="https://cdn.plot.ly/plotly-2.27.0.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    
+    <!-- OPTIMIZED FONTS -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600;700&family=Saira:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    
+    <style>
+        /* ===== CORE RESET & VARIABLES ===== */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        :root {
+            /* Naval Color Palette */
+            --ocean-black: #0a0e14;
+            --deep-navy: #0d1117;
+            --panel-dark: #131920;
+            --border-blue: #1c2938;
+            --grid-line: #1a2332;
+            
+            /* Accent Colors */
+            --neon-cyan: #00e5ff;
+            --electric-blue: #0091ea;
+            --sonar-green: #00ff41;
+            --radar-green: #39ff14;
+            --warning-amber: #ffa726;
+            --alert-red: #ff1744;
+            --status-gold: #ffd700;
+            
+            /* Text Colors */
+            --text-primary: #e0e8f0;
+            --text-secondary: #8b9dc3;
+            --text-dim: #5a6b82;
+            
+            /* Effects */
+            --glow-cyan: 0 0 20px rgba(0, 229, 255, 0.4);
+            --glow-green: 0 0 20px rgba(0, 255, 65, 0.4);
+            --shadow-deep: 0 10px 40px rgba(0, 0, 0, 0.6);
+            
+            /* Typography */
+            --font-display: 'Saira', sans-serif;
+            --font-body: 'Inter', sans-serif;
+            --font-mono: 'JetBrains Mono', monospace;
+        }
+        
+        /* ===== BODY & BACKGROUND ===== */
+        body {
+            font-family: var(--font-body);
+            background: linear-gradient(135deg, var(--ocean-black) 0%, var(--deep-navy) 50%, #000510 100%);
+            color: var(--text-primary);
+            min-height: 100vh;
+            overflow-x: hidden;
+            position: relative;
+            font-size: 15px;
+            line-height: 1.5;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+        
+        /* Animated Grid Background */
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-image: 
+                linear-gradient(rgba(28, 41, 56, 0.3) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(28, 41, 56, 0.3) 1px, transparent 1px);
+            background-size: 50px 50px;
+            pointer-events: none;
+            z-index: 0;
+            animation: gridPulse 8s ease-in-out infinite;
+        }
+        
+        @keyframes gridPulse {
+            0%, 100% { opacity: 0.2; }
+            50% { opacity: 0.4; }
+        }
+        
+        /* Scanline Effect */
+        body::after {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 4px;
+            background: linear-gradient(90deg, 
+                transparent 0%,
+                var(--neon-cyan) 30%,
+                var(--neon-cyan) 70%,
+                transparent 100%);
+            box-shadow: var(--glow-cyan);
+            animation: scanline 6s linear infinite;
+            z-index: 9999;
+            pointer-events: none;
+            opacity: 0.6;
+        }
+        
+        @keyframes scanline {
+            0% { top: 0; opacity: 0; }
+            5% { opacity: 0.6; }
+            95% { opacity: 0.6; }
+            100% { top: 100%; opacity: 0; }
+        }
+        
+        /* ===== MAIN CONTAINER ===== */
+        .tactical-container {
+            position: relative;
+            z-index: 10;
+            max-width: 1920px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        
+        /* ===== HEADER SECTION ===== */
+        .command-header {
+            text-align: center;
+            padding: 30px 0;
+            margin-bottom: 25px;
+            background: linear-gradient(180deg, 
+                rgba(0, 229, 255, 0.08) 0%,
+                rgba(0, 229, 255, 0.02) 50%,
+                transparent 100%);
+            border-bottom: 2px solid var(--neon-cyan);
+            border-top: 1px solid var(--border-blue);
+            box-shadow: var(--glow-cyan), var(--shadow-deep);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .command-header::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 200%;
+            height: 100%;
+            background: linear-gradient(90deg,
+                transparent 0%,
+                rgba(0, 229, 255, 0.1) 50%,
+                transparent 100%);
+            animation: headerShimmer 8s ease-in-out infinite;
+        }
+        
+        @keyframes headerShimmer {
+            0%, 100% { left: -100%; }
+            50% { left: 100%; }
+        }
+        
+        .command-title {
+            font-family: var(--font-display);
+            font-size: 3.2em;
+            font-weight: 900;
+            letter-spacing: 0.15em;
+            text-transform: uppercase;
+            color: var(--neon-cyan);
+            text-shadow: 
+                0 0 10px var(--neon-cyan),
+                0 0 20px var(--neon-cyan),
+                0 0 40px rgba(0, 229, 255, 0.5),
+                0 0 80px rgba(0, 229, 255, 0.3);
+            margin-bottom: 12px;
+            position: relative;
+            z-index: 1;
+            animation: titlePulse 4s ease-in-out infinite;
+        }
+        
+        @keyframes titlePulse {
+            0%, 100% {
+                text-shadow: 
+                    0 0 10px var(--neon-cyan),
+                    0 0 20px var(--neon-cyan),
+                    0 0 40px rgba(0, 229, 255, 0.5);
+            }
+            50% {
+                text-shadow: 
+                    0 0 20px var(--neon-cyan),
+                    0 0 40px var(--neon-cyan),
+                    0 0 60px rgba(0, 229, 255, 0.8),
+                    0 0 100px rgba(0, 229, 255, 0.4);
+            }
+        }
+        
+        .command-subtitle {
+            font-family: var(--font-display);
+            font-size: 1.15em;
+            font-weight: 600;
+            letter-spacing: 0.25em;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            position: relative;
+            z-index: 1;
+        }
+        
+        /* ===== STATUS BAR ===== */
+        .status-bar {
+            display: grid;
+            grid-template-columns: repeat(6, 1fr);
+            gap: 14px;
+            margin-bottom: 25px;
+            padding: 20px;
+            background: rgba(19, 25, 32, 0.9);
+            border: 1px solid var(--border-blue);
+            border-radius: 4px;
+            box-shadow: var(--shadow-deep);
+        }
+        
+        .status-item {
+            text-align: center;
+            padding: 14px 10px;
+            background: linear-gradient(135deg, 
+                rgba(0, 145, 234, 0.05) 0%,
+                rgba(0, 229, 255, 0.02) 100%);
+            border: 1px solid var(--grid-line);
+            border-left: 3px solid var(--electric-blue);
+            border-radius: 3px;
+            transition: all 0.3s ease;
+        }
+        
+        .status-item:hover {
+            border-left-color: var(--neon-cyan);
+            background: linear-gradient(135deg, 
+                rgba(0, 229, 255, 0.1) 0%,
+                rgba(0, 145, 234, 0.05) 100%);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 15px rgba(0, 229, 255, 0.2);
+        }
+        
+        .status-label {
+            font-family: var(--font-body);
+            font-size: 0.7em;
+            font-weight: 700;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            color: var(--text-dim);
+            margin-bottom: 8px;
+        }
+        
+        .status-value {
+            font-family: var(--font-mono);
+            font-size: 1.5em;
+            font-weight: 700;
+            color: var(--neon-cyan);
+            text-shadow: 0 0 10px rgba(0, 229, 255, 0.5);
+            letter-spacing: 0.05em;
+        }
+        
+        .status-value.alert {
+            color: var(--alert-red);
+            animation: alertBlink 1s ease-in-out infinite;
+        }
+        
+        @keyframes alertBlink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.4; }
+        }
+        
+        /* ===== DASHBOARD GRID ===== */
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 18px;
+            margin-bottom: 25px;
+        }
+        
+        /* ===== PANEL SYSTEM ===== */
+        .tactical-panel {
+            background: linear-gradient(135deg,
+                rgba(19, 25, 32, 0.95) 0%,
+                rgba(13, 17, 23, 0.95) 100%);
+            border: 1px solid var(--border-blue);
+            border-radius: 6px;
+            padding: 18px;
+            position: relative;
+            overflow: hidden;
+            box-shadow: var(--shadow-deep);
+            transition: all 0.3s ease;
+        }
+        
+        .tactical-panel::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background: linear-gradient(90deg,
+                transparent 0%,
+                var(--electric-blue) 50%,
+                transparent 100%);
+            animation: panelScan 3s linear infinite;
+        }
+        
+        @keyframes panelScan {
+            0% { opacity: 0.3; transform: translateX(-100%); }
+            50% { opacity: 1; }
+            100% { opacity: 0.3; transform: translateX(100%); }
+        }
+        
+        .tactical-panel:hover {
+            border-color: var(--neon-cyan);
+            box-shadow: 
+                0 0 30px rgba(0, 229, 255, 0.15),
+                var(--shadow-deep);
+            transform: translateY(-2px);
+        }
+        
+        .tactical-panel::after {
+            content: '';
+            position: absolute;
+            top: 12px;
+            right: 12px;
+            width: 15px;
+            height: 15px;
+            border: 2px solid var(--neon-cyan);
+            border-left: none;
+            border-bottom: none;
+            opacity: 0.4;
+        }
+        
+        .panel-title {
+            font-family: var(--font-display);
+            font-size: 0.9em;
+            font-weight: 800;
+            letter-spacing: 0.15em;
+            text-transform: uppercase;
+            color: var(--neon-cyan);
+            margin-bottom: 14px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid var(--grid-line);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .panel-title::before {
+            content: '◆';
+            color: var(--electric-blue);
+            font-size: 1.3em;
+        }
+        
+        /* Panel Size Variants */
+        .panel-2col { grid-column: span 2; }
+        .panel-3col { grid-column: span 3; }
+        .panel-4col { grid-column: span 4; }
+        .panel-tall { min-height: 500px; }
+        
+        /* ===== CHART CONTAINERS ===== */
+        .chart-container {
+            width: 100%;
+            height: 280px;
+            position: relative;
+            background: radial-gradient(ellipse at center,
+                rgba(0, 145, 234, 0.03) 0%,
+                rgba(10, 14, 20, 0.8) 70%);
+            border-radius: 4px;
+        }
+        
+        .chart-container-large {
+            height: 400px;
+        }
+        
+        .chart-container-small {
+            height: 220px;
+        }
+        
+        /* ===== 3D SUBMARINE VIEWER ===== */
+        #submarine-3d-viewer {
+            width: 100%;
+            height: 450px;
+            background: radial-gradient(ellipse at center,
+                rgba(0, 145, 234, 0.08) 0%,
+                rgba(10, 14, 20, 0.95) 70%);
+            border-radius: 4px;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        #submarine-3d-viewer::after {
+            content: 'LIVE 3D SCAN';
+            font-family: var(--font-mono);
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            font-size: 0.65em;
+            font-weight: 600;
+            color: var(--sonar-green);
+            background: rgba(0, 0, 0, 0.7);
+            padding: 5px 12px;
+            border-radius: 2px;
+            border: 1px solid var(--sonar-green);
+            letter-spacing: 0.15em;
+            z-index: 10;
+        }
+        
+        /* ===== METRICS GRID ===== */
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 14px;
+        }
+        
+        .metric-card {
+            background: linear-gradient(135deg,
+                rgba(0, 145, 234, 0.05) 0%,
+                rgba(0, 0, 0, 0.3) 100%);
+            border: 1px solid var(--grid-line);
+            border-left: 3px solid var(--electric-blue);
+            padding: 16px;
+            border-radius: 3px;
+            transition: all 0.3s ease;
+        }
+        
+        .metric-card:hover {
+            border-left-color: var(--neon-cyan);
+            transform: translateX(2px);
+            box-shadow: -3px 0 15px rgba(0, 229, 255, 0.2);
+        }
+        
+        .metric-label {
+            font-family: var(--font-body);
+            font-size: 0.7em;
+            font-weight: 700;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            color: var(--text-dim);
+            margin-bottom: 8px;
+        }
+        
+        .metric-value {
+            font-family: var(--font-mono);
+            font-size: 1.7em;
+            font-weight: 700;
+            color: var(--sonar-green);
+            text-shadow: 0 0 10px rgba(0, 255, 65, 0.5);
+            letter-spacing: 0.02em;
+        }
+        
+        .metric-unit {
+            font-size: 0.5em;
+            color: var(--text-secondary);
+            margin-left: 5px;
+            font-weight: 500;
+            letter-spacing: 0.05em;
+        }
+        
+        /* Color variants */
+        .metric-warning { color: var(--warning-amber); }
+        .metric-critical { color: var(--alert-red); }
+        .metric-normal { color: var(--sonar-green); }
+        .metric-info { color: var(--neon-cyan); }
+        
+        /* ===== 3D VESSEL OVERLAYS ===== */
+        #submarine-3d-viewer {
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .vessel-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 100;
+            font-family: var(--font-display);
+        }
+        
+        .telemetry-dashboard {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            background: rgba(5, 10, 20, 0.8);
+            border: 1px solid var(--electric-blue);
+            padding: 12px;
+            border-radius: 4px;
+            min-width: 150px;
+            box-shadow: 0 0 15px rgba(0, 217, 255, 0.2);
+        }
+        
+        .telemetry-title {
+            font-size: 0.7em;
+            color: var(--text-secondary);
+            margin-bottom: 8px;
+            letter-spacing: 2px;
+            border-bottom: 1px solid var(--border-blue);
+            padding-bottom: 4px;
+        }
+        
+        .telemetry-item {
+            display: flex;
+            justify-content: space-between;
+            font-size: 11px;
+            margin-bottom: 5px;
+            color: var(--neon-cyan);
+        }
+        
+        .telemetry-value {
+            color: white;
+            font-weight: 700;
+        }
+        
+        .vessel-label {
+            position: absolute;
+            font-size: 9px;
+            color: var(--neon-cyan);
+            text-transform: uppercase;
+            border-left: 2px solid var(--neon-cyan);
+            padding: 2px 8px;
+            background: rgba(0, 217, 255, 0.05);
+            letter-spacing: 1px;
+            white-space: nowrap;
+        }
+        
+        #label-sonar { top: 75%; left: 70%; }
+        #label-command { top: 25%; left: 50%; }
+        #label-prop { top: 75%; left: 15%; }
+        
+        /* ===== DIAGNOSTIC OVERLAY ===== */
+        .diagnostic-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, var(--ocean-black) 0%, var(--deep-navy) 100%);
+            z-index: 10000;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .diag-title {
+            font-family: var(--font-display);
+            font-size: 2.2em;
+            font-weight: 900;
+            letter-spacing: 0.2em;
+            color: var(--neon-cyan);
+            text-shadow: var(--glow-cyan);
+            margin-bottom: 30px;
+            animation: diagPulse 2s ease-in-out infinite;
+        }
+        
+        @keyframes diagPulse {
+            0%, 100% { opacity: 0.7; }
+            50% { opacity: 1; }
+        }
+        
+        .diag-status {
+            font-family: var(--font-body);
+            font-size: 0.95em;
+            font-weight: 500;
+            color: var(--text-secondary);
+            letter-spacing: 0.1em;
+            margin-bottom: 15px;
+        }
+        
+        .diag-progress {
+            width: 400px;
+            height: 3px;
+            background: var(--border-blue);
+            border-radius: 2px;
+            overflow: hidden;
+            margin: 20px 0;
+        }
+        
+        .diag-progress-bar {
+            height: 100%;
+            background: linear-gradient(90deg, var(--electric-blue), var(--neon-cyan));
+            width: 0%;
+            animation: loadingBar 3s ease-in-out forwards;
+            box-shadow: var(--glow-cyan);
+        }
+        
+        @keyframes loadingBar {
+            0% { width: 0%; }
+            100% { width: 100%; }
+        }
+        
+        .diag-btn {
+            margin-top: 40px;
+            padding: 14px 35px;
+            background: transparent;
+            border: 2px solid var(--neon-cyan);
+            color: var(--neon-cyan);
+            font-family: var(--font-display);
+            font-size: 0.9em;
+            font-weight: 700;
+            letter-spacing: 0.15em;
+            cursor: pointer;
+            border-radius: 3px;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+        }
+        
+        .diag-btn:hover {
+            background: var(--neon-cyan);
+            color: var(--ocean-black);
+            box-shadow: var(--glow-cyan);
+            transform: translateY(-2px);
+        }
+        
+        /* ===== RESPONSIVE DESIGN ===== */
+        @media (max-width: 1600px) {
+            .dashboard-grid {
+                grid-template-columns: repeat(3, 1fr);
+            }
+            .panel-4col {
+                grid-column: span 3;
+            }
+        }
+        
+        @media (max-width: 1200px) {
+            .dashboard-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+            .panel-2col, .panel-3col, .panel-4col {
+                grid-column: span 2;
+            }
+            .metrics-grid {
+                grid-template-columns: repeat(3, 1fr);
+            }
+            .status-bar {
+                grid-template-columns: repeat(3, 1fr);
+            }
+        }
+        
+        @media (max-width: 768px) {
+            body {
+                font-size: 14px;
+            }
+            .dashboard-grid {
+                grid-template-columns: 1fr;
+            }
+            .panel-2col, .panel-3col, .panel-4col {
+                grid-column: span 1;
+            }
+            .metrics-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+            .status-bar {
+                grid-template-columns: repeat(2, 1fr);
+            }
+            .command-title {
+                font-size: 2em;
+                letter-spacing: 0.1em;
+            }
+            .command-subtitle {
+                font-size: 0.95em;
+                letter-spacing: 0.15em;
+            }
+        }
+        
+        /* ===== UTILITY CLASSES ===== */
+        .hidden { display: none !important; }
+        .fade-in {
+            animation: fadeIn 0.5s ease-in;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body>
+    <!-- DIAGNOSTIC OVERLAY -->
+    <div class="diagnostic-overlay" id="diagnostic-overlay">
+        <div class="diag-title">⚓ TACTICAL SYSTEMS</div>
+        <div class="diag-status" id="diag-status">Initializing Command Interface...</div>
+        <div class="diag-progress">
+            <div class="diag-progress-bar"></div>
+        </div>
+        <div class="diag-status" id="diag-health" style="font-size: 0.75em; margin-top: 20px;">
+            System Check: Pending...
+        </div>
+        <button class="diag-btn" onclick="forceEnter()">MANUAL OVERRIDE</button>
+    </div>
+
+    <!-- MAIN TACTICAL INTERFACE -->
+    <div class="tactical-container">
+        <!-- HEADER -->
+        <header class="command-header">
+            <h1 class="command-title">⚓ TACTICAL COMMAND</h1>
+            <div class="command-subtitle">SUBMARINE OPERATIONS CENTER</div>
+        </header>
+
+        <!-- STATUS BAR -->
+        <div class="status-bar">
+            <div class="status-item">
+                <div class="status-label">System Status</div>
+                <div class="status-value" id="system-status">OPERATIONAL</div>
+            </div>
+            <div class="status-item">
+                <div class="status-label">Mission Time</div>
+                <div class="status-value" id="mission-timer">00:00:00</div>
+            </div>
+            <div class="status-item">
+                <div class="status-label">Current Depth</div>
+                <div class="status-value" id="current-depth">0.0 M</div>
+            </div>
+            <div class="status-item">
+                <div class="status-label">Current Speed</div>
+                <div class="status-value" id="current-speed">0.0 KTS</div>
+            </div>
+            <div class="status-item">
+                <div class="status-label">Hull Integrity</div>
+                <div class="status-value" id="hull-integrity">100%</div>
+            </div>
+            <div class="status-item">
+                <div class="status-label">Threat Level</div>
+                <div class="status-value" style="color: var(--sonar-green);">CLEAR</div>
+            </div>
+        </div>
+
+        <!-- MAIN DASHBOARD GRID -->
+        <div class="dashboard-grid">
+            <!-- 3D SUBMARINE MODEL - ENHANCED & LARGER -->
+            <div class="tactical-panel panel-2col panel-tall">
+                <div class="panel-title">Virtual Vessel Scan</div>
+                <div id="submarine-3d-viewer">
+                    <div class="vessel-overlay">
+                        <div class="telemetry-dashboard">
+                            <div class="telemetry-title">ATTITUDE TELEMETRY</div>
+                            <div class="telemetry-item"><span>YAW:</span> <span id="vessel-yaw" class="telemetry-value">0.0°</span></div>
+                            <div class="telemetry-item"><span>PITCH:</span> <span id="vessel-pitch" class="telemetry-value">0.0°</span></div>
+                            <div class="telemetry-item"><span>ROLL:</span> <span id="vessel-roll" class="telemetry-value">0.0°</span></div>
+                            <div class="telemetry-item" style="margin-top: 5px; opacity: 0.7;"><span>SYNC:</span> <span class="telemetry-value">1:1 REALTIME</span></div>
+                        </div>
+                        <div id="label-sonar" class="vessel-label">FORW_SONAR_ARRAY</div>
+                        <div id="label-command" class="vessel-label">CNTRL_COMMAND_DECK</div>
+                        <div id="label-prop" class="vessel-label">PROPULSION_BRASS_UNIT</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SONAR DISPLAY - DYNAMIC -->
+            <div class="tactical-panel">
+                <div class="panel-title">Sonar Array</div>
+                <div id="sonar-display" class="chart-container-small"></div>
+            </div>
+
+            <!-- RADAR/TACTICAL MAP - REALISTIC SWEEP -->
+            <div class="tactical-panel">
+                <div class="panel-title">Radar Sweep</div>
+                <div id="radar-display" class="chart-container-small"></div>
+            </div>
+
+            <!-- DEPTH PROFILE - DYNAMIC -->
+            <div class="tactical-panel">
+                <div class="panel-title">Depth Profile</div>
+                <div id="depth-chart" class="chart-container-small"></div>
+            </div>
+
+            <!-- ENGINE MONITORING - DYNAMIC -->
+            <div class="tactical-panel">
+                <div class="panel-title">Engine Thermal</div>
+                <div id="engine-chart" class="chart-container-small"></div>
+            </div>
+
+            <!-- HULL STRESS - DYNAMIC -->
+            <div class="tactical-panel">
+                <div class="panel-title">Hull Stress Analysis</div>
+                <div id="hull-chart" class="chart-container-small"></div>
+            </div>
+
+            <!-- NAVIGATION TRACK - DYNAMIC -->
+            <div class="tactical-panel">
+                <div class="panel-title">Navigation Track</div>
+                <div id="nav-chart" class="chart-container-small"></div>
+            </div>
+
+            <!-- TERRAIN MAPPING - ENHANCED WITH LEGENDS -->
+            <div class="tactical-panel panel-2col">
+                <div class="panel-title">Seafloor Terrain Map</div>
+                <div id="terrain-map" class="chart-container"></div>
+            </div>
+
+            <!-- POWER SYSTEMS - FIXED -->
+            <div class="tactical-panel">
+                <div class="panel-title">Power Distribution</div>
+                <div id="power-chart" class="chart-container-small"></div>
+            </div>
+
+            <!-- RESOURCE STATUS - DYNAMIC -->
+            <div class="tactical-panel">
+                <div class="panel-title">Resource Monitor</div>
+                <div id="resource-chart" class="chart-container-small"></div>
+            </div>
+
+            <!-- CRITICAL METRICS -->
+            <div class="tactical-panel panel-4col">
+                <div class="panel-title">Critical System Metrics</div>
+                <div class="metrics-grid" id="metrics-display"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ===== EMBEDDED MISSION DATA =====
+        const MISSION_DATA = [{"time":0,"depth":50.0,"speed":15.0,"engine_temp":65.0,"hull_stress":35.0,"fuel":100.0,"oxygen":100.0,"battery":100.0,"position_x":0.0,"position_y":0.0,"sonar_signal":0.0,"radar_contact":0.0},{"time":1,"depth":186.5564541912,"speed":19.1189139243,"engine_temp":100.8016321564,"hull_stress":116.5526615875,"fuel":99.5332162911,"oxygen":99.8240330637,"battery":99.7707548366,"position_x":2.2935131591,"position_y":0.0589127481,"sonar_signal":0.5018653348,"radar_contact":7.7883298491},{"time":2,"depth":193.1702785839,"speed":18.9732153513,"engine_temp":98.0107693679,"hull_stress":104.4050447016,"fuel":99.0686180609,"oxygen":99.6460819802,"battery":99.5362186138,"position_x":4.5672970574,"position_y":0.1757911248,"sonar_signal":0.9739411782,"radar_contact":0.7425132872},{"time":3,"depth":186.7652517133,"speed":19.1751804855,"engine_temp":96.7339194159,"hull_stress":108.1705269792,"fuel":98.6009903536,"oxygen":99.4700524047,"battery":99.3068064124,"position_x":6.8614963929,"position_y":0.3528506645,"sonar_signal":1.0849188333,"radar_contact":7.9103752303},{"time":4,"depth":189.6103773431,"speed":19.2872001099,"engine_temp":101.0481801773,"hull_stress":124.9683596076,"fuel":98.1316823519,"oxygen":99.2931692915,"battery":99.0751181105,"position_x":9.163770855,"position_y":0.5900762317,"sonar_signal":0.9219685991,"radar_contact":23.8092632983},{"time":5,"depth":198.0253222755,"speed":20.2359035992,"engine_temp":99.706344068,"hull_stress":108.2077662161,"fuel":97.6481437979,"oxygen":99.1137616948,"battery":98.8366978527,"position_x":11.572117052,"position_y":0.9008018919,"sonar_signal":0.721320466,"radar_contact":14.5248739787},{"time":6,"depth":206.3886426009,"speed":19.6320444012,"engine_temp":100.8272701958,"hull_stress":111.8215310115,"fuel":97.1736631319,"oxygen":98.931845102,"battery":98.5915869386,"position_x":13.9001099863,"position_y":1.2619889735,"sonar_signal":0.1691685531,"radar_contact":33.4455097987},{"time":7,"depth":212.2130505683,"speed":18.5942915718,"engine_temp":96.4627664495,"hull_stress":117.018987867,"fuel":96.7147487584,"oxygen":98.7481811868,"battery":98.3418164982,"position_x":16.0955725667,"position_y":1.660374009,"sonar_signal":-0.4528174353,"radar_contact":36.4761639061},{"time":8,"depth":219.1720112284,"speed":19.4377928717,"engine_temp":97.2694957608,"hull_stress":123.7012671846,"fuel":96.2431818653,"oxygen":98.5624295834,"battery":98.0864788892,"position_x":18.3792404391,"position_y":2.1353279534,"sonar_signal":-0.8378000377,"radar_contact":33.5604176142},{"time":9,"depth":221.2024026507,"speed":18.898279882,"engine_temp":101.4380939026,"hull_stress":116.3613370444,"fuel":95.779707667,"oxygen":98.3760688627,"battery":97.8295169671,"position_x":20.5870206878,"position_y":2.6535886229,"sonar_signal":-0.9993927675,"radar_contact":49.3177813583},{"time":10,"depth":227.4679446215,"speed":21.0692126502,"engine_temp":105.0,"hull_stress":119.9876577254,"fuel":95.2836694773,"oxygen":98.1878284793,"battery":97.5675426114,"position_x":23.0329049549,"position_y":3.2938846045,"sonar_signal":-0.9922571708,"radar_contact":41.7077799106},{"time":11,"depth":229.2279016113,"speed":21.1614792665,"engine_temp":102.7733825324,"hull_stress":120.8069897757,"fuel":94.7862472883,"oxygen":97.9990601088,"battery":97.3041602901,"position_x":25.4723574574,"position_y":3.9992282348,"sonar_signal":-0.7713634961,"radar_contact":64.0658863401},{"time":12,"depth":228.1839890549,"speed":21.0594183062,"engine_temp":104.5278467117,"hull_stress":114.4451067053,"fuel":94.2903560137,"oxygen":97.8106049121,"battery":97.0416130988,"position_x":27.8814540935,"position_y":4.7625371033,"sonar_signal":-0.3392029925,"radar_contact":55.7062098892},{"time":13,"depth":236.9760668947,"speed":21.6168677556,"engine_temp":104.8611663292,"hull_stress":136.0034110107,"fuel":93.7861029974,"oxygen":97.619512092,"battery":96.7720322453,"position_x":30.3336925482,"position_y":5.6084021941,"sonar_signal":0.2488550721,"radar_contact":56.5322566735},{"time":14,"depth":238.9124423687,"speed":19.23177286,"engine_temp":104.5531558798,"hull_stress":132.1114555345,"fuel":93.3176264045,"oxygen":97.4278383593,"battery":96.5009022914,"position_x":32.4956616706,"position_y":6.4157987335,"sonar_signal":0.7061210948,"radar_contact":64.6117720344},{"time":15,"depth":248.5571726726,"speed":19.9192057529,"engine_temp":101.3015921052,"hull_stress":125.9394263105,"fuel":92.8388383182,"oxygen":97.2332712075,"battery":96.2220565533,"position_x":34.7131323512,"position_y":7.3082001528,"sonar_signal":1.1996168897,"radar_contact":73.1783593176},{"time":16,"depth":250.6253565642,"speed":20.4945788641,"engine_temp":104.9605025912,"hull_stress":139.8406704292,"fuel":92.3514196352,"oxygen":97.0380836005,"battery":95.941556268,"position_x":36.9708679877,"position_y":8.2834076078,"sonar_signal":1.2553248418,"radar_contact":73.4911420295},{"time":17,"depth":246.3822820752,"speed":19.9711888321,"engine_temp":102.3013892027,"hull_stress":118.3806625517,"fuel":91.8718518027,"oxygen":96.8441689159,"battery":95.6644504424,"position_x":39.1464502337,"position_y":9.2885238257,"sonar_signal":0.9944393872,"radar_contact":48.5762800384},{"time":18,"depth":253.6154220751,"speed":19.8521064756,"engine_temp":102.7656673808,"hull_stress":134.5444146743,"fuel":91.3940702056,"oxygen":96.6480842893,"battery":95.3815581047,"position_x":41.2834349298,"position_y":10.3413413324,"sonar_signal":0.4520778561,"radar_contact":76.6720818792},{"time":19,"depth":262.6605858001,"speed":20.2355808866,"engine_temp":105.0,"hull_stress":134.2899011937,"fuel":90.9105364923,"oxygen":96.4492861135,"battery":95.0914296361,"position_x":43.4343119097,"position_y":11.4683825847,"sonar_signal":-0.0968498182,"radar_contact":81.1560424338},{"time":20,"depth":251.1391977552,"speed":19.1589404338,"engine_temp":99.9821170032,"hull_stress":131.1493289248,"fuel":90.4431523858,"oxygen":96.2539443542,"battery":94.8105182779,"position_x":45.443654923,"position_y":12.5856455949,"sonar_signal":-0.6260615111,"radar_contact":79.8210056753},{"time":21,"depth":259.6118706461,"speed":20.1743584267,"engine_temp":104.1204800628,"hull_stress":125.4717645822,"fuel":89.9605370094,"oxygen":96.056060793,"battery":94.5228287814,"position_x":47.529768885,"position_y":13.8140578888,"sonar_signal":-1.1398175176,"radar_contact":94.4152909465},{"time":22,"depth":258.157416702,"speed":19.2255700098,"engine_temp":104.8339639875,"hull_stress":127.4870234433,"fuel":89.4921534592,"oxygen":95.858613568,"battery":94.236302848,"position_x":49.4883483889,"position_y":15.0332916376,"sonar_signal":-1.189680098,"radar_contact":102.9608931955},{"time":23,"depth":267.3035295671,"speed":21.5089274072,"engine_temp":103.8504412949,"hull_stress":132.6112571283,"fuel":88.9895195481,"oxygen":95.6584225091,"battery":93.9424600243,"position_x":51.645431743,"position_y":16.4506555294,"sonar_signal":-0.8861611806,"radar_contact":108.3424435628},{"time":24,"depth":270.471906342,"speed":19.6740243768,"engine_temp":103.1859787648,"hull_stress":142.3229315384,"fuel":88.5144091825,"oxygen":95.4572809372,"battery":93.6460824993,"position_x":53.5862466956,"position_y":17.7949045786,"sonar_signal":-0.5646410091,"radar_contact":80.97517323},{"time":25,"depth":265.1415525417,"speed":20.8176039369,"engine_temp":103.3618295142,"hull_stress":133.4993593524,"fuel":88.0221451234,"oxygen":95.2577384715,"battery":93.3539692572,"position_x":55.6046804404,"position_y":19.2668050993,"sonar_signal":-0.0847201279,"radar_contact":91.3310116779},{"time":26,"depth":272.7046406615,"speed":20.3258259139,"engine_temp":105.0,"hull_stress":148.1749691223,"fuel":87.5372577347,"oxygen":95.0559270793,"battery":93.0558055447,"position_x":57.5400674683,"position_y":20.7512179526,"sonar_signal":0.450652545,"radar_contact":121.7474457044},{"time":27,"depth":272.999370418,"speed":20.0326842706,"engine_temp":101.6000812954,"hull_stress":129.4965644673,"fuel":87.0567674707,"oxygen":94.8540272681,"battery":92.7574060484,"position_x":59.4117405953,"position_y":22.2597540736,"sonar_signal":0.9788379873,"radar_contact":103.7487442378},{"time":28,"depth":278.1267934934,"speed":19.5093588494,"engine_temp":105.0,"hull_stress":141.9120126114,"fuel":86.5841270879,"oxygen":94.6505892301,"battery":92.4549046136,"position_x":61.1987716845,"position_y":23.7721617824,"sonar_signal":1.1962262974,"radar_contact":86.3764240753},{"time":29,"depth":269.6117746519,"speed":19.7804160377,"engine_temp":101.758425406,"hull_stress":142.9620665939,"fuel":86.1074208474,"oxygen":94.4497056977,"battery":92.1592151939,"position_x":62.9735360824,"position_y":25.3483677638,"sonar_signal":1.0261594262,"radar_contact":106.9710727031},{"time":30,"depth":280.3902637576,"speed":19.5283926644,"engine_temp":105.0,"hull_stress":135.474812598,"fuel":85.6344949574,"oxygen":94.2455886186,"battery":91.8549029829,"position_x":64.6882669649,"position_y":26.9456325914,"sonar_signal":0.7220241748,"radar_contact":101.2081171847},{"time":31,"depth":272.5216329478,"speed":18.4775204127,"engine_temp":102.4541039103,"hull_stress":140.9462843439,"fuel":85.1773321512,"oxygen":94.0438321287,"battery":91.5568856765,"position_x":66.2746006191,"position_y":28.494818084,"sonar_signal":0.2617210637,"radar_contact":112.0721961258},{"time":32,"depth":278.8203967065,"speed":21.2676531843,"engine_temp":105.0,"hull_stress":131.1069138782,"fuel":84.6783173534,"oxygen":93.8401860097,"battery":91.2538293591,"position_x":68.0581172893,"position_y":30.3202978903,"sonar_signal":-0.3503022247,"radar_contact":99.6120637432},{"time":33,"depth":272.8029140765,"speed":19.425361397,"engine_temp":103.3344585566,"hull_stress":143.6631108077,"fuel":84.2069369325,"oxygen":93.6383451355,"battery":90.9555870279,"position_x":69.6477834568,"position_y":32.0252098111,"sonar_signal":-0.7150858803,"radar_contact":98.4451789566},{"time":34,"depth":280.2985648005,"speed":18.64662842,"engine_temp":105.0,"hull_stress":148.8324528026,"fuel":83.7472375062,"oxygen":93.434255566,"battery":90.651348176,"position_x":71.1353441249,"position_y":33.6967350067,"sonar_signal":-1.0528038981,"radar_contact":95.7450639192},{"time":35,"depth":278.2813400614,"speed":17.9916755054,"engine_temp":102.7361974747,"hull_stress":143.4441308814,"fuel":83.2973623736,"oxygen":93.230771164,"battery":90.348723104,"position_x":72.53308399,"position_y":35.3422163495,"sonar_signal":-1.1424759561,"radar_contact":100.7081319168},{"time":36,"depth":274.1187871746,"speed":19.8247114064,"engine_temp":104.6064663358,"hull_stress":145.27226923,"fuel":82.8199917025,"oxygen":93.0285355278,"battery":90.0494280742,"position_x":74.0312770953,"position_y":37.1901594344,"sonar_signal":-0.9092542232,"radar_contact":108.0467485288},{"time":37,"depth":271.6204716642,"speed":18.230114818,"engine_temp":103.5677610147,"hull_stress":141.8122808888,"fuel":82.3665399802,"oxygen":92.8270493863,"battery":89.7521316969,"position_x":75.3699164472,"position_y":38.9203902652,"sonar_signal":-0.4315672576,"radar_contact":96.3668384422},{"time":38,"depth":280.2481542127,"speed":20.1430889363,"engine_temp":105.0,"hull_stress":150.8104678966,"fuel":81.8843936462,"oxygen":92.6229749401,"battery":89.4479331735,"position_x":76.8054057904,"position_y":40.8651484519,"sonar_signal":0.1856585651,"radar_contact":104.5120348738},{"time":39,"depth":274.9876173403,"speed":19.6244366695,"engine_temp":102.3290855011,"hull_stress":137.8375643421,"fuel":81.4100270961,"oxygen":92.4204786549,"battery":89.1479430797,"position_x":78.1610149418,"position_y":42.7907731399,"sonar_signal":0.7105913741,"radar_contact":92.49961008},{"time":40,"depth":273.4635899964,"speed":17.6216224001,"engine_temp":102.4745499748,"hull_stress":136.0144415609,"fuel":80.9657027601,"oxygen":92.2184395779,"battery":88.8491722077,"position_x":79.3393940355,"position_y":44.5466015501,"sonar_signal":0.9231743062,"radar_contact":91.731729808},{"time":41,"depth":272.9402734547,"speed":19.9695834746,"engine_temp":104.7681722374,"hull_stress":131.1730904673,"fuel":80.486159008,"oxygen":92.0165574958,"battery":88.5508199889,"position_x":80.6303768534,"position_y":46.5654766744,"sonar_signal":1.2270955488,"radar_contact":94.232000314},{"time":42,"depth":268.8496750142,"speed":21.0661179172,"engine_temp":105.0,"hull_stress":146.7069249421,"fuel":79.9901672393,"oxygen":91.8159025933,"battery":88.2557402489,"position_x":81.9450797643,"position_y":48.7246448761,"sonar_signal":1.0815912819,"radar_contact":94.6085964409},{"time":43,"depth":264.8246329896,"speed":19.3704754417,"engine_temp":101.7683835618,"hull_stress":141.6003938796,"fuel":79.5196101076,"oxygen":91.6164552034,"battery":87.9638805425,"position_x":83.1103312152,"position_y":50.7359354188,"sonar_signal":0.5337498161,"radar_contact":75.9716883023},{"time":44,"depth":278.4570637805,"speed":19.0296677011,"engine_temp":102.8668039342,"hull_stress":143.0380534636,"fuel":79.0541650921,"oxygen":91.4129180843,"battery":87.6611148915,"position_x":84.2120038057,"position_y":52.7361764903,"sonar_signal":-0.0107488421,"radar_contact":64.7273673102},{"time":45,"depth":265.5575368915,"speed":20.1156972709,"engine_temp":105.0,"hull_stress":143.1391208426,"fuel":78.5724296331,"oxygen":91.2132508232,"battery":87.368668862,"position_x":85.3308243157,"position_y":54.8751189979,"sonar_signal":-0.5485000492,"radar_contact":70.4999056565},{"time":46,"depth":264.1813013302,"speed":19.2835738887,"engine_temp":105.0,"hull_stress":135.2527995192,"fuel":78.1031760247,"oxygen":91.0139964328,"battery":87.0773238209,"position_x":86.3593842327,"position_y":56.9479899762,"sonar_signal":-0.9664188461,"radar_contact":65.2446046521},{"time":47,"depth":266.9095774018,"speed":18.5741228882,"engine_temp":105.0,"hull_stress":126.414649767,"fuel":77.6445641814,"oxygen":90.8139235596,"battery":86.783796159,"position_x":87.3076369345,"position_y":58.9651138209,"sonar_signal":-1.1882446957,"radar_contact":69.8632138137},{"time":48,"depth":264.6033956733,"speed":19.7237491014,"engine_temp":105.0,"hull_stress":138.3841189173,"fuel":77.1687079449,"oxygen":90.6145425409,"battery":86.4921134424,"position_x":88.2694096354,"position_y":61.1277445531,"sonar_signal":-0.9498433295,"radar_contact":76.6436998047},{"time":49,"depth":265.7442694219,"speed":19.3059513264,"engine_temp":103.5594554079,"hull_stress":133.2856272023,"fuel":76.699118675,"oxygen":90.4148192601,"battery":86.1995180269,"position_x":89.1665539783,"position_y":63.2636978586,"sonar_signal":-0.7581611998,"radar_contact":44.8027003886},{"time":50,"depth":268.4964010339,"speed":19.4065707426,"engine_temp":105.0,"hull_stress":141.8365719823,"fuel":76.2280201139,"oxygen":90.2142703398,"battery":85.9047209061,"position_x":90.0238791514,"position_y":65.4289344218,"sonar_signal":-0.147682158,"radar_contact":60.5569385668},{"time":51,"depth":262.8770898325,"speed":19.5151498201,"engine_temp":102.9932436319,"hull_stress":131.4422875937,"fuel":75.7552928666,"oxygen":90.0154072128,"battery":85.6144192342,"position_x":90.841280522,"position_y":67.6234654522,"sonar_signal":0.4500662156,"radar_contact":49.5460000901},{"time":52,"depth":258.6711212751,"speed":20.8902768012,"engine_temp":105.0,"hull_stress":135.8291234681,"fuel":75.2619387145,"oxygen":89.8178058764,"battery":85.3274823372,"position_x":91.668466267,"position_y":69.9898924037,"sonar_signal":0.9463688025,"radar_contact":57.3632785225},{"time":53,"depth":255.0864187116,"speed":19.7952054006,"engine_temp":105.0,"hull_stress":136.2054309684,"fuel":74.7850106335,"oxygen":89.6212799508,"battery":85.0434132022,"position_x":92.4070693043,"position_y":72.2475699298,"sonar_signal":1.2703752775,"radar_contact":29.3263380097},{"time":54,"depth":251.806981659,"speed":19.8205511838,"engine_temp":105.0,"hull_stress":141.5566714613,"fuel":74.3077023658,"oxygen":89.4257378563,"battery":84.7619676169,"position_x":93.1014536413,"position_y":74.5224175251,"sonar_signal":1.1728639209,"radar_contact":38.3428092686},{"time":55,"depth":260.183585783,"speed":20.4816883946,"engine_temp":105.0,"hull_stress":131.6978953014,"fuel":73.8204770398,"oxygen":89.2276827806,"battery":84.4738207483,"position_x":93.7724770085,"position_y":76.8868458486,"sonar_signal":0.7808836499,"radar_contact":35.4556945823},{"time":56,"depth":250.7750481147,"speed":22.0986305082,"engine_temp":105.0,"hull_stress":117.7502025826,"fuel":73.3089975822,"oxygen":89.0324502662,"battery":84.1932007098,"position_x":94.4464688578,"position_y":79.4516006829,"sonar_signal":0.2976169266,"radar_contact":29.0310798977},{"time":57,"depth":256.1265402362,"speed":21.2994208629,"engine_temp":105.0,"hull_stress":136.7265038546,"fuel":72.8095062693,"oxygen":88.8356123041,"battery":83.9082994776,"position_x":95.0480986764,"position_y":81.9357146699,"sonar_signal":-0.2298780042,"radar_contact":21.7563354533},{"time":58,"depth":249.7337074811,"speed":19.0833236119,"engine_temp":105.0,"hull_stress":127.7351612784,"fuel":72.3432564151,"oxygen":88.6406921919,"battery":83.6285125116,"position_x":95.544350595,"position_y":84.1712970751,"sonar_signal":-0.6869407759,"radar_contact":31.9630634352},{"time":59,"depth":249.710782412,"speed":20.3840647054,"engine_temp":101.9292722487,"hull_stress":131.595907797,"fuel":71.8574954445,"oxygen":88.4457789571,"battery":83.3487438857,"position_x":96.0289815241,"position_y":86.5688955016,"sonar_signal":-0.9647755522,"radar_contact":14.7092306671},{"time":60,"depth":247.1862904483,"speed":21.3510530018,"engine_temp":105.0,"hull_stress":137.0112707392,"fuel":71.3572296495,"oxygen":88.25162307,"battery":83.0709948533,"position_x":96.4892879118,"position_y":89.0893338594,"sonar_signal":-1.2688050892,"radar_contact":9.3381835002},{"time":61,"depth":241.8373258283,"speed":20.7893394186,"engine_temp":104.8952764496,"hull_stress":137.2256773334,"fuel":70.8653895582,"oxygen":88.0590718722,"battery":82.7975249927,"position_x":96.8917163974,"position_y":91.5513823633,"sonar_signal":-0.8940658488,"radar_contact":6.1232218025},{"time":62,"depth":243.067024229,"speed":20.4568115848,"engine_temp":103.6267175579,"hull_stress":136.2634367889,"fuel":70.3785373844,"oxygen":87.866151765,"battery":82.5230713733,"position_x":97.2429898892,"position_y":93.9809369219,"sonar_signal":-0.474748528,"radar_contact":11.866697258},{"time":63,"depth":241.0639730128,"speed":21.3516097065,"engine_temp":105.0,"hull_stress":123.7957664417,"fuel":69.8782632388,"oxygen":87.6738325731,"battery":82.2502201949,"position_x":97.5633062356,"position_y":96.5230288266,"sonar_signal":0.0896073573,"radar_contact":1.5372513819},{"time":64,"depth":243.8913928401,"speed":21.4204449983,"engine_temp":105.0,"hull_stress":143.6090583622,"fuel":69.3769565639,"oxygen":87.4806651552,"battery":81.9751070806,"position_x":97.8385559749,"position_y":99.0787025659,"sonar_signal":0.6665229984,"radar_contact":9.8996811933},{"time":65,"depth":247.0776924075,"speed":20.4215807948,"engine_temp":105.0,"hull_stress":130.172917155,"fuel":68.8906328519,"oxygen":87.2865418475,"battery":81.6974449267,"position_x":98.0573927264,"position_y":101.5195016832,"sonar_signal":0.895921037,"radar_contact":9.7101940967},{"time":66,"depth":240.9311356945,"speed":19.8486654455,"engine_temp":104.8098378912,"hull_stress":125.4497638561,"fuel":68.4129028703,"oxygen":87.0942625068,"battery":81.4247000181,"position_x":98.2281118262,"position_y":103.8952154868,"sonar_signal":1.1059081852,"radar_contact":2.2239898591},{"time":67,"depth":232.6072869013,"speed":21.0873755163,"engine_temp":104.8983424558,"hull_stress":136.523964897,"fuel":67.9165922375,"oxygen":86.9044803207,"battery":81.1586141886,"position_x":98.3653025848,"position_y":106.4219788996,"sonar_signal":0.9520325665,"radar_contact":26.4036722706},{"time":68,"depth":238.2039385567,"speed":21.4965443697,"engine_temp":105.0,"hull_stress":130.4191973251,"fuel":67.414144072,"oxygen":86.7130191392,"battery":80.8880510377,"position_x":98.4605533894,"position_y":108.9998050633,"sonar_signal":0.6665485088,"radar_contact":24.2311157633},{"time":69,"depth":237.7803445784,"speed":20.4426309664,"engine_temp":99.1816011625,"hull_stress":134.833637559,"fuel":66.9275046075,"oxygen":86.5216850358,"battery":80.6178267621,"position_x":98.5091479684,"position_y":111.452439419,"sonar_signal":0.0742148579,"radar_contact":33.1105028497},{"time":70,"depth":232.9830130413,"speed":18.7496516562,"engine_temp":98.7704632584,"hull_stress":122.7731443071,"fuel":66.4662598326,"oxygen":86.3317901319,"battery":80.3514403516,"position_x":98.5156126969,"position_y":113.7023883303,"sonar_signal":-0.5392604101,"radar_contact":34.523473186},{"time":71,"depth":230.7609761905,"speed":20.6205744025,"engine_temp":102.2196318541,"hull_stress":127.0491204788,"fuel":65.9769512166,"oxygen":86.142561839,"battery":80.0868315707,"position_x":98.4812691653,"position_y":116.1766189175,"sonar_signal":-0.9183683644,"radar_contact":26.0289155732},{"time":72,"depth":231.8212034963,"speed":21.2805844092,"engine_temp":105.0,"hull_stress":117.2968057762,"fuel":65.4777424505,"oxygen":85.953015478,"battery":79.8213746079,"position_x":98.4035248061,"position_y":118.7291053412,"sonar_signal":-1.1915944816,"radar_contact":41.2133999752},{"time":73,"depth":234.8909058569,"speed":20.3515293069,"engine_temp":105.0,"hull_stress":124.7311735955,"fuel":64.9924695109,"oxygen":85.7625482062,"battery":79.5534618832,"position_x":98.2891855907,"position_y":121.1686107979,"sonar_signal":-1.0859831645,"radar_contact":58.9444633311},{"time":74,"depth":228.4254746065,"speed":19.2469291492,"engine_temp":100.7695455295,"hull_stress":132.2249965677,"fuel":64.5237655736,"oxygen":85.5740205638,"battery":79.2907215035,"position_x":98.1436810412,"position_y":123.4736544162,"sonar_signal":-0.684653301,"radar_contact":61.7618657757},{"time":75,"depth":231.1368092291,"speed":18.4380767139,"engine_temp":97.5681939079,"hull_stress":108.5573622627,"fuel":64.0671944229,"oxygen":85.3846795211,"battery":79.0258120561,"position_x":97.9689247617,"position_y":125.6793114006,"sonar_signal":-0.251451251,"radar_contact":59.157476066},{"time":76,"depth":217.4276784852,"speed":19.2153648748,"engine_temp":104.1874723636,"hull_stress":124.4933494615,"fuel":63.5989639498,"oxygen":85.1994512175,"battery":78.7718699134,"position_x":97.7504012215,"position_y":127.9747771536,"sonar_signal":0.380791002,"radar_contact":64.4927946649},{"time":77,"depth":218.5700426833,"speed":19.2981978938,"engine_temp":101.9763230185,"hull_stress":117.827752983,"fuel":63.1294909814,"oxygen":85.0138802047,"battery":78.5170138792,"position_x":97.4948421124,"position_y":130.2764165488,"sonar_signal":0.8240807754,"radar_contact":76.2892905545},{"time":78,"depth":218.9534730766,"speed":18.9609796863,"engine_temp":100.4086881091,"hull_stress":110.4935564352,"fuel":62.6650762861,"oxygen":84.8281941628,"battery":78.2618511007,"position_x":97.2087443825,"position_y":132.5336755279,"sonar_signal":1.0637411461,"radar_contact":73.6533486676},{"time":79,"depth":223.8618373725,"speed":19.5195542166,"engine_temp":99.1041972344,"hull_stress":123.5958238102,"fuel":62.1922829728,"oxygen":84.6410356116,"battery":78.0027616308,"position_x":96.878657562,"position_y":134.8526472494,"sonar_signal":1.0298118545,"radar_contact":64.1638216758},{"time":80,"depth":221.3272486409,"speed":17.2845871532,"engine_temp":98.0574936714,"hull_stress":119.5066725047,"fuel":61.7530141655,"oxygen":84.454637437,"battery":77.7456998319,"position_x":96.5552978597,"position_y":136.901436801,"sonar_signal":0.8994398423,"radar_contact":52.8522246304},{"time":81,"depth":220.2681727789,"speed":18.2607114002,"engine_temp":99.471513335,"hull_stress":117.1551184592,"fuel":61.2991034945,"oxygen":84.2685569851,"battery":77.4894852937,"position_x":96.1813013618,"position_y":139.0605704661,"sonar_signal":0.4149691088,"radar_contact":71.48840372},{"time":82,"depth":224.9377357621,"speed":17.2917223513,"engine_temp":95.655990797,"hull_stress":137.0953317934,"fuel":60.8597276593,"oxygen":84.0810756644,"battery":77.2295351051,"position_x":95.7969161307,"position_y":141.0996635795,"sonar_signal":-0.1761780886,"radar_contact":78.7204684603},{"time":83,"depth":228.7967298531,"speed":17.1539113928,"engine_temp":100.181313711,"hull_stress":124.121508426,"fuel":60.4224189884,"oxygen":83.8924366455,"battery":76.9664977212,"position_x":95.386019963,"position_y":143.1167060864,"sonar_signal":-0.7065901166,"radar_contact":74.8756846303},{"time":84,"depth":222.1716169207,"speed":18.1806862089,"engine_temp":93.6016052754,"hull_stress":113.751673501,"fuel":59.9697086952,"oxygen":83.7057851604,"battery":76.7087604277,"position_x":94.9196275341,"position_y":145.2479535984,"sonar_signal":-1.0202582675,"radar_contact":78.1121584035},{"time":85,"depth":218.9387389163,"speed":15.6913165277,"engine_temp":100.5635025195,"hull_stress":124.3681990868,"fuel":59.5543389473,"oxygen":83.5201035387,"battery":76.4536094365,"position_x":94.4908061736,"position_y":147.0814319887,"sonar_signal":-1.2319113489,"radar_contact":80.759194628},{"time":86,"depth":221.2121999901,"speed":18.0388658566,"engine_temp":102.0474673448,"hull_stress":115.9771040841,"fuel":59.1037559595,"oxygen":83.3337398787,"battery":76.1966396766,"position_x":93.9680432722,"position_y":149.1820244672,"sonar_signal":-0.8636101647,"radar_contact":107.4369755046},{"time":87,"depth":217.4464652505,"speed":14.6056216058,"engine_temp":97.1750752189,"hull_stress":130.9955732785,"fuel":58.7046716354,"oxygen":83.1485059391,"battery":75.9426825044,"position_x":93.5210085866,"position_y":150.8767304056,"sonar_signal":-0.513364472,"radar_contact":93.782167072},{"time":88,"depth":221.1990761188,"speed":14.9865439005,"engine_temp":94.9462274582,"hull_stress":115.8488796053,"fuel":58.2998734769,"oxygen":82.9621462163,"battery":75.6857232435,"position_x":93.0382857871,"position_y":152.6091184312,"sonar_signal":0.018555236,"radar_contact":88.9002780864},{"time":89,"depth":218.071517225,"speed":14.1414991058,"engine_temp":94.4088287687,"hull_stress":112.0505257306,"fuel":57.9077509903,"oxygen":82.7767247611,"battery":75.4312660297,"position_x":92.5604420753,"position_y":154.2374323271,"sonar_signal":0.5558151268,"radar_contact":100.4798387519},{"time":90,"depth":219.8572161401,"speed":14.5746428015,"engine_temp":95.6238399569,"hull_stress":113.477729557,"fuel":57.5091313483,"oxygen":82.5907675963,"battery":75.1753802568,"position_x":92.0452789377,"position_y":155.9087964423,"sonar_signal":1.0215887863,"radar_contact":92.4272087443},{"time":91,"depth":220.3475269563,"speed":14.5350148035,"engine_temp":90.7393823896,"hull_stress":122.5355815901,"fuel":57.1111061262,"oxygen":82.4046633382,"battery":74.9191022352,"position_x":91.5092311312,"position_y":157.5685833522,"sonar_signal":1.2291134583,"radar_contact":93.0388158176},{"time":92,"depth":215.6861196178,"speed":13.7058545474,"engine_temp":86.7495297813,"hull_stress":113.7503905161,"fuel":56.725518308,"oxygen":82.2199575023,"battery":74.6665533395,"position_x":90.983061849,"position_y":159.1268491672,"sonar_signal":1.0669833594,"radar_contact":96.3019363701},{"time":93,"depth":221.9766261352,"speed":11.7020207394,"engine_temp":91.1462587714,"hull_stress":110.874004533,"fuel":56.3699879969,"oxygen":82.0333645145,"battery":74.4089720386,"position_x":90.5164098645,"position_y":160.4512859881,"sonar_signal":0.6775376626,"radar_contact":98.3199298258},{"time":94,"depth":217.4972260732,"speed":12.1019363708,"engine_temp":93.5080063223,"hull_stress":125.3932496416,"fuel":56.0084589514,"oxygen":81.8481153467,"battery":74.1549742577,"position_x":90.0160742911,"position_y":161.8146066233,"sonar_signal":0.1456546045,"radar_contact":107.7087072494},{"time":95,"depth":208.9151577345,"speed":11.5034044854,"engine_temp":91.8428640357,"hull_stress":112.9664422368,"fuel":55.6559078841,"oxygen":81.6654407993,"battery":73.9078421316,"position_x":89.5238775958,"position_y":163.1042849342,"sonar_signal":-0.4588326346,"radar_contact":101.6265717414},{"time":96,"depth":218.7968541817,"speed":12.0959427098,"engine_temp":95.6149034695,"hull_stress":117.3038481535,"fuel":55.2944687434,"oxygen":81.4798017431,"battery":73.6528046482,"position_x":88.9891269552,"position_y":164.4537041074,"sonar_signal":-0.9515450071,"radar_contact":100.7537554857},{"time":97,"depth":216.0823394434,"speed":10.9332491143,"engine_temp":91.0034711767,"hull_stress":114.1643976227,"fuel":54.9504700067,"oxygen":81.2949770412,"battery":73.3999387767,"position_x":88.4904621872,"position_y":165.6672324055,"sonar_signal":-1.1768976206,"radar_contact":76.9735880799},{"time":98,"depth":219.0184686404,"speed":10.6481158712,"engine_temp":92.1625164087,"hull_stress":116.4761598758,"fuel":54.6107482686,"oxygen":81.1092715007,"battery":73.1447240017,"position_x":87.9901077468,"position_y":166.842966893,"sonar_signal":-1.0616061776,"radar_contact":111.2557855941},{"time":99,"depth":209.5771740649,"speed":10.1811952354,"engine_temp":88.7604584572,"hull_stress":126.3743873306,"fuel":54.2780303401,"oxygen":80.9263983484,"battery":72.8970622625,"position_x":87.4978517037,"position_y":167.9611533679,"sonar_signal":-0.741153959,"radar_contact":94.7985202799},{"time":100,"depth":219.7736027764,"speed":10.7895015665,"engine_temp":90.25408329,"hull_stress":112.3202574616,"fuel":53.9361878166,"oxygen":80.7404662676,"battery":72.6412433803,"position_x":86.961731242,"position_y":169.139680841,"sonar_signal":-0.3363513485,"radar_contact":98.7618400786},{"time":101,"depth":209.9171943903,"speed":10.6206102269,"engine_temp":90.1488940333,"hull_stress":111.861518471,"fuel":53.5968786632,"oxygen":80.5574911093,"battery":72.3933096248,"position_x":86.4199843559,"position_y":170.2932805628,"sonar_signal":0.2756003533,"radar_contact":104.0140869432},{"time":102,"depth":215.4335301752,"speed":8.9643417813,"engine_temp":88.4348722212,"hull_stress":109.2250084055,"fuel":53.2824135365,"oxygen":80.3728610502,"battery":72.1409628006,"position_x":85.9510618795,"position_y":171.2614166125,"sonar_signal":0.819813529,"radar_contact":84.4114538402},{"time":103,"depth":214.5829340385,"speed":8.6410598074,"engine_temp":88.1599740159,"hull_stress":118.8771496716,"fuel":52.9727976394,"oxygen":80.18848617,"battery":71.8892964534,"position_x":85.4879726869,"position_y":172.1891915689,"sonar_signal":1.0408655467,"radar_contact":103.4464137854},{"time":104,"depth":211.6215427069,"speed":8.372025579,"engine_temp":85.0830959547,"hull_stress":122.1631384596,"fuel":52.6672172557,"oxygen":80.0049997072,"battery":71.6399992192,"position_x":85.0287223824,"position_y":173.0827221252,"sonar_signal":1.1763997756,"radar_contact":98.0810400472},{"time":105,"depth":214.0641382998,"speed":9.9294449647,"engine_temp":86.6770123714,"hull_stress":107.6317896308,"fuel":52.3382755812,"oxygen":79.8207804657,"battery":71.3887479086,"position_x":84.4716698898,"position_y":174.1360237694,"sonar_signal":0.8306188682,"radar_contact":87.5993913785},{"time":106,"depth":214.6650329579,"speed":8.0,"engine_temp":80.3214524943,"hull_stress":117.8364284166,"fuel":52.0382755812,"oxygen":79.6363809558,"battery":71.1370158822,"position_x":84.0130350887,"position_y":174.9793826012,"sonar_signal":0.4685521832,"radar_contact":109.6624600564},{"time":107,"depth":210.5703726843,"speed":8.5118148143,"engine_temp":87.7964009721,"hull_stress":116.58392979,"fuel":51.730598359,"oxygen":79.453209844,"battery":70.8885595841,"position_x":83.5147481272,"position_y":175.8710127828,"sonar_signal":-0.1124788707,"radar_contact":82.854454911},{"time":108,"depth":204.2774546077,"speed":8.0,"engine_temp":90.3309430107,"hull_stress":113.9126162142,"fuel":51.430598359,"oxygen":79.2719266076,"battery":70.6451376204,"position_x":83.0368653651,"position_y":176.7036159689,"sonar_signal":-0.7139483135,"radar_contact":78.2774031814},{"time":109,"depth":203.4718457252,"speed":8.0,"engine_temp":85.712904567,"hull_stress":119.9786420049,"fuel":51.130598359,"oxygen":79.0908850539,"battery":70.4023601438,"position_x":82.5495536822,"position_y":177.5307358658,"sonar_signal":-1.0454873286,"radar_contact":68.1268627857},{"time":110,"depth":205.3774986533,"speed":8.2465633192,"engine_temp":84.5324057441,"hull_stress":119.0091749115,"fuel":50.8268999092,"oxygen":78.9092718043,"battery":70.1580581449,"position_x":82.0376324236,"position_y":178.3776244297,"sonar_signal":-1.2756442967,"radar_contact":47.3466588173},{"time":111,"depth":199.1165650431,"speed":8.0,"engine_temp":84.5163665039,"hull_stress":122.3474453934,"fuel":50.5268999092,"oxygen":78.7295368348,"battery":69.9187648928,"position_x":81.5318350143,"position_y":179.1935711073,"sonar_signal":-0.9251630885,"radar_contact":55.6697956502},{"time":112,"depth":201.9279767127,"speed":8.0,"engine_temp":82.1985362226,"hull_stress":117.3637049216,"fuel":50.2268999092,"oxygen":78.5489584418,"battery":69.6772225115,"position_x":81.0169736243,"position_y":180.0038289361,"sonar_signal":-0.5782530725,"radar_contact":61.5545248536},{"time":113,"depth":208.0485397634,"speed":8.0120491942,"engine_temp":85.1458692142,"hull_stress":106.3127637489,"fuel":49.9267191713,"oxygen":78.3665438799,"battery":69.4307836797,"position_x":80.4923738206,"position_y":180.8095418322,"sonar_signal":-0.0498941963,"radar_contact":59.1785492387},{"time":114,"depth":199.2942224544,"speed":8.0,"engine_temp":85.7379275314,"hull_stress":105.253998596,"fuel":49.6267191713,"oxygen":78.1867556131,"battery":69.1913483017,"position_x":79.9597244547,"position_y":181.6082186461,"sonar_signal":0.5536746441,"radar_contact":61.8113589472},{"time":115,"depth":194.2544954327,"speed":8.0,"engine_temp":85.0308415961,"hull_stress":105.0127348665,"fuel":49.3267191713,"oxygen":78.0084792645,"battery":68.9559447054,"position_x":79.4183440754,"position_y":182.4010031596,"sonar_signal":0.952156075,"radar_contact":64.7137304403},{"time":116,"depth":183.6792816277,"speed":8.0,"engine_temp":81.4823638872,"hull_stress":96.5554284616,"fuel":49.0267191713,"oxygen":77.83337548,"battery":68.7290012801,"position_x":78.8683367217,"position_y":183.1878270985,"sonar_signal":1.0470620875,"radar_contact":48.4972359228},{"time":117,"depth":186.334492605,"speed":8.0,"engine_temp":81.9402850166,"hull_stress":118.0730002939,"fuel":48.7267191713,"oxygen":77.6574751322,"battery":68.499933686,"position_x":78.3098030367,"position_y":183.9686216443,"sonar_signal":0.9355368311,"radar_contact":46.8295617496},{"time":118,"depth":186.4033194862,"speed":8.0,"engine_temp":84.7951250606,"hull_stress":100.9019706805,"fuel":48.4267191713,"oxygen":77.4815541364,"battery":68.2708110304,"position_x":77.742840325,"position_y":184.7433172513,"sonar_signal":0.7650839011,"radar_contact":30.1045149835},{"time":119,"depth":184.8088189196,"speed":8.0,"engine_temp":81.5851214238,"hull_stress":110.2183402007,"fuel":48.1267191713,"oxygen":77.3061114907,"battery":68.0429639752,"position_x":77.1675426162,"position_y":185.5118434684,"sonar_signal":0.1947563667,"radar_contact":40.8441205682},{"time":120,"depth":180.444065433,"speed":8.0,"engine_temp":85.0540920405,"hull_stress":115.0935255633,"fuel":47.8267191713,"oxygen":77.1319782711,"battery":67.8186087229,"position_x":76.5840007364,"position_y":186.2741287657,"sonar_signal":-0.3235550382,"radar_contact":17.8706561768},{"time":121,"depth":183.7658750525,"speed":8.0,"engine_temp":85.4036263082,"hull_stress":96.0732374852,"fuel":47.5267191713,"oxygen":76.9568485086,"battery":67.5915960229,"position_x":75.9923023843,"position_y":187.0301003658,"sonar_signal":-0.8156546068,"radar_contact":10.6927665204},{"time":122,"depth":175.2085160202,"speed":8.9251153101,"engine_temp":80.9803080868,"hull_stress":106.8736970727,"fuel":47.2128424417,"oxygen":76.7842859538,"battery":67.37142921,"position_x":75.3231751444,"position_y":187.8663655009,"sonar_signal":-1.0847797317,"radar_contact":4.0860069738},{"time":123,"depth":167.1229552123,"speed":9.4508267636,"engine_temp":86.1697662213,"hull_stress":97.8297311976,"fuel":46.8910800402,"oxygen":76.6141490672,"battery":67.1577308459,"position_x":74.6051954981,"position_y":188.7442528794,"sonar_signal":-1.1941618343,"radar_contact":22.997417787},{"time":124,"depth":172.2051409528,"speed":8.0697668027,"engine_temp":87.4660644098,"hull_stress":115.5246303311,"fuel":46.5900335382,"oxygen":76.4424875249,"battery":66.9399667331,"position_x":73.9841547596,"position_y":189.4872554118,"sonar_signal":-0.7963683763,"radar_contact":15.0315131259},{"time":125,"depth":169.7973363375,"speed":8.4579380559,"engine_temp":84.5312711222,"hull_stress":101.9560597458,"fuel":46.2831644673,"oxygen":76.271548324,"battery":66.724128864,"position_x":73.3249570795,"position_y":190.2589983297,"sonar_signal":-0.3425752599,"radar_contact":-12.978008205},{"time":126,"depth":168.0185819673,"speed":10.496965799,"engine_temp":88.8409635865,"hull_stress":95.5630271062,"fuel":45.9457099803,"oxygen":76.1011427494,"battery":66.5097139985,"position_x":72.4966566011,"position_y":191.207998281,"sonar_signal":0.1679077647,"radar_contact":6.9507641748},{"time":127,"depth":163.451104214,"speed":9.9850306749,"engine_temp":90.3167811992,"hull_stress":104.2120100564,"fuel":45.6159345202,"oxygen":75.9321074182,"battery":66.2989531151,"position_x":71.6991530172,"position_y":192.1022466216,"sonar_signal":0.6521269029,"radar_contact":5.0954842515},{"time":128,"depth":162.194553924,"speed":9.8294401199,"engine_temp":79.9636963284,"hull_stress":94.197838887,"fuel":45.2884929184,"oxygen":75.763449052,"battery":66.089197472,"position_x":70.9047109941,"position_y":192.9741179035,"sonar_signal":1.0865007319,"radar_contact":13.640504114},{"time":129,"depth":152.9958320398,"speed":8.736428919,"engine_temp":81.6990660815,"hull_stress":83.6766239358,"fuel":44.9774464846,"oxygen":75.5975503024,"battery":65.8868008063,"position_x":70.1903573644,"position_y":193.7414389781,"sonar_signal":1.2099575752,"radar_contact":22.3438801785},{"time":130,"depth":144.8414774214,"speed":11.8797333834,"engine_temp":86.9243431733,"hull_stress":90.7070070688,"fuel":44.6192504839,"oxygen":75.4340978591,"battery":65.6909276244,"position_x":69.2078588636,"position_y":194.7743672601,"sonar_signal":0.8801443403,"radar_contact":23.3023667743},{"time":131,"depth":145.9152606426,"speed":10.6770566694,"engine_temp":92.576148048,"hull_stress":89.7753797461,"fuel":44.2790946338,"oxygen":75.270323281,"battery":65.4941954159,"position_x":68.3149097743,"position_y":195.6931900326,"sonar_signal":0.5016758114,"radar_contact":22.8442884013},{"time":132,"depth":145.5065024491,"speed":11.0980269778,"engine_temp":85.8656295127,"hull_stress":104.1176624061,"fuel":43.9326242292,"oxygen":75.1066713302,"battery":65.2977902139,"position_x":67.3765298628,"position_y":196.6381960971,"sonar_signal":-0.0300147043,"radar_contact":30.681489825},{"time":133,"depth":143.6513486286,"speed":10.8868804217,"engine_temp":87.9165313273,"hull_stress":96.3953936263,"fuel":43.5893210229,"oxygen":74.9435759256,"battery":65.102869135,"position_x":66.4460531739,"position_y":197.5552354158,"sonar_signal":-0.5435879114,"radar_contact":18.2357160606},{"time":134,"depth":141.6551664145,"speed":10.6701345056,"engine_temp":85.3883201304,"hull_stress":96.2809439837,"fuel":43.2492690053,"oxygen":74.7810793757,"battery":64.9095450019,"position_x":65.5244251452,"position_y":198.4440926989,"sonar_signal":-1.0434498848,"radar_contact":41.6810487505},{"time":135,"depth":135.5597668307,"speed":12.9831066053,"engine_temp":90.7408323148,"hull_stress":89.7269719503,"fuel":42.8745224062,"oxygen":74.6204114457,"battery":64.7210971884,"position_x":64.3913315231,"position_y":199.5133812785,"sonar_signal":-1.0738485912,"radar_contact":29.7388887611},{"time":136,"depth":129.3242311092,"speed":13.16831607,"engine_temp":88.919641582,"hull_stress":87.2696859421,"fuel":42.4969976651,"oxygen":74.4616141763,"battery":64.5376378035,"position_x":63.2303126572,"position_y":200.5853237611,"sonar_signal":-1.1595097041,"radar_contact":47.2786113542},{"time":137,"depth":125.6359183314,"speed":13.4540434675,"engine_temp":88.8428483647,"hull_stress":82.9499419424,"fuel":42.1151870131,"oxygen":74.3039234008,"battery":64.3571290689,"position_x":62.0321747898,"position_y":201.6674643081,"sonar_signal":-0.6322251908,"radar_contact":39.6431610212},{"time":138,"depth":124.0495462184,"speed":12.4685657473,"engine_temp":90.6064298555,"hull_stress":80.3116367902,"fuel":41.7481585269,"oxygen":74.146708537,"battery":64.1778894319,"position_x":60.9108256292,"position_y":202.6580570387,"sonar_signal":-0.1256419766,"radar_contact":59.193823647},{"time":139,"depth":124.1076554352,"speed":13.8500800736,"engine_temp":91.7900982161,"hull_stress":71.7619864541,"fuel":41.3604073258,"oxygen":73.9894762403,"battery":63.9986033075,"position_x":59.653132483,"position_y":203.7445577933,"sonar_signal":0.4753352242,"radar_contact":48.353977102},{"time":140,"depth":116.9693063324,"speed":14.6486453852,"engine_temp":90.0092473502,"hull_stress":88.0105330604,"fuel":40.960677645,"oxygen":73.8343854484,"battery":63.8250278625,"position_x":58.3102204255,"position_y":204.8788327571,"sonar_signal":0.8672058582,"radar_contact":58.8643419706},{"time":141,"depth":120.1738604856,"speed":14.165856134,"engine_temp":88.310549695,"hull_stress":90.8397583244,"fuel":40.568189803,"oxygen":73.6783332903,"battery":63.6488887741,"position_x":56.9993731604,"position_y":205.9611214245,"sonar_signal":1.1070130366,"radar_contact":60.6581882193},{"time":142,"depth":110.5575202365,"speed":14.5855367914,"engine_temp":87.477106549,"hull_stress":69.9690464383,"fuel":40.1694067512,"oxygen":73.5251660342,"battery":63.4804427579,"position_x":55.6372263114,"position_y":207.0602035343,"sonar_signal":1.0177067749,"radar_contact":62.3877844343},{"time":143,"depth":103.7126006226,"speed":15.3728669792,"engine_temp":94.0466083361,"hull_stress":67.4223099514,"fuel":39.7588137465,"oxygen":73.374052254,"battery":63.3174726774,"position_x":54.1885105916,"position_y":208.202264534,"sonar_signal":0.7314233812,"radar_contact":74.5698787047},{"time":144,"depth":97.0913976354,"speed":17.3814887818,"engine_temp":90.7907630143,"hull_stress":80.0644515021,"fuel":39.3180914147,"oxygen":73.2249248347,"battery":63.1597995593,"position_x":52.5358719943,"position_y":209.4747653236,"sonar_signal":0.2928630593,"radar_contact":95.5778719628},{"time":145,"depth":94.4691202162,"speed":15.4443542011,"engine_temp":88.2432651561,"hull_stress":67.0099258481,"fuel":38.9064261017,"oxygen":73.0765840987,"battery":63.0042242631,"position_x":51.0545133035,"position_y":210.5884891374,"sonar_signal":-0.2973314785,"radar_contact":77.3483974379},{"time":146,"depth":93.0677584202,"speed":15.8918940428,"engine_temp":87.3789246591,"hull_stress":75.9370937336,"fuel":38.4880476911,"oxygen":72.9286637711,"battery":62.8497700564,"position_x":49.5170541314,"position_y":211.7167499052,"sonar_signal":-0.708017687,"radar_contact":95.5289714479},{"time":147,"depth":88.3549144281,"speed":17.0033566515,"engine_temp":92.0294169204,"hull_stress":57.9646586777,"fuel":38.0529973413,"oxygen":72.7821572968,"battery":62.6990861248,"position_x":47.8580833226,"position_y":212.9046301326,"sonar_signal":-1.1153044774,"radar_contact":79.1655705735},{"time":148,"depth":88.1590620888,"speed":16.4973590396,"engine_temp":92.3140207963,"hull_stress":72.3049373133,"fuel":37.6255369557,"oxygen":72.6357095782,"battery":62.5485588752,"position_x":46.2350254948,"position_y":214.0381328471,"sonar_signal":-1.1479487841,"radar_contact":100.7069061202},{"time":149,"depth":83.8509771547,"speed":16.4222766363,"engine_temp":87.0932104148,"hull_stress":61.7468610392,"fuel":37.1992028062,"oxygen":72.490554285,"battery":62.4014780934,"position_x":44.60607363,"position_y":215.1472174556,"sonar_signal":-0.9519839299,"radar_contact":83.5412296024},{"time":150,"depth":81.7150293871,"speed":17.872710673,"engine_temp":89.6682083547,"hull_stress":41.6860493658,"fuel":36.7511121461,"oxygen":72.3460397762,"battery":62.2561060699,"position_x":42.8189244203,"position_y":216.3329426481,"sonar_signal":-0.4566990933,"radar_contact":85.097765256},{"time":151,"depth":77.1191469057,"speed":18.3901245604,"engine_temp":94.4678479979,"hull_stress":77.2322271043,"fuel":36.2952602777,"oxygen":72.2029040322,"battery":62.1144107524,"position_x":40.965431441,"position_y":217.5306888596,"sonar_signal":0.1097397755,"radar_contact":97.8154540048},{"time":152,"depth":77.7754026175,"speed":18.5205802269,"engine_temp":94.0197367356,"hull_stress":67.3939761466,"fuel":35.8374515743,"oxygen":72.0595714114,"battery":61.9721904303,"position_x":39.0842217875,"position_y":218.7140829121,"sonar_signal":0.7082595281,"radar_contact":103.9420373412},{"time":153,"depth":78.4514029189,"speed":18.9102267222,"engine_temp":96.9612623624,"hull_stress":69.3525023223,"fuel":35.3737981734,"oxygen":71.9160359905,"battery":61.829429308,"position_x":37.1487089398,"position_y":219.8986428016,"sonar_signal":0.9344549648,"radar_contact":94.2235445826},{"time":154,"depth":68.6445044394,"speed":17.6048535366,"engine_temp":92.5559236134,"hull_stress":64.0126795705,"fuel":34.9297253704,"oxygen":71.7754426392,"battery":61.6945137044,"position_x":35.3332408463,"position_y":220.9789576175,"sonar_signal":1.1516874275,"radar_contact":102.8209436801},{"time":155,"depth":70.7064985828,"speed":18.3564262896,"engine_temp":88.9990387532,"hull_stress":67.0922444236,"fuel":34.474378976,"oxygen":71.6342306896,"battery":61.5579485056,"position_x":33.4262831866,"position_y":222.0815514884,"sonar_signal":1.0263243134,"radar_contact":114.4112153663},{"time":156,"depth":68.9356211621,"speed":18.6765734705,"engine_temp":91.7228771764,"hull_stress":64.9616925252,"fuel":34.014230374,"oxygen":71.4935500032,"battery":61.4228000086,"position_x":31.4720058824,"position_y":223.1786966608,"sonar_signal":0.5666929344,"radar_contact":100.3338750403},{"time":157,"depth":68.8331028759,"speed":18.7381485051,"engine_temp":91.6851641641,"hull_stress":62.5152090431,"fuel":33.5531581464,"oxygen":71.3529000724,"battery":61.2877335263,"position_x":29.4973541961,"position_y":224.254267641,"sonar_signal":0.0433998507,"radar_contact":96.3696345409},{"time":158,"depth":65.6071482689,"speed":17.2483763889,"engine_temp":93.1157841216,"hull_stress":56.5697932683,"fuel":33.1144325006,"oxygen":71.2132179279,"battery":61.1552478077,"position_x":27.6670430559,"position_y":225.2207326211,"sonar_signal":-0.5602308298,"radar_contact":101.1721611576},{"time":159,"depth":61.3713022273,"speed":19.0880609562,"engine_temp":96.7968544275,"hull_stress":57.8608430188,"fuel":32.6481115862,"oxygen":71.0748065372,"battery":61.0261507659,"position_x":25.6277079672,"position_y":226.2637144137,"sonar_signal":-0.9872434199,"radar_contact":82.5294422064},{"time":160,"depth":60.8748188894,"speed":17.8754648665,"engine_temp":90.8374944672,"hull_stress":62.672885521,"fuel":32.1999796132,"oxygen":70.9365440916,"battery":60.8974509108,"position_x":23.705189895,"position_y":227.2151284026,"sonar_signal":-1.0597147779,"radar_contact":108.8089136549},{"time":161,"depth":62.5686691384,"speed":18.4650558807,"engine_temp":88.9322451051,"hull_stress":64.8832955706,"fuel":31.743003775,"oxygen":70.7977734908,"battery":60.7673959755,"position_x":21.7063170587,"position_y":228.1713222852,"sonar_signal":-1.1890469075,"radar_contact":95.8608557775},{"time":162,"depth":56.3000357311,"speed":18.8663688403,"engine_temp":93.9244500347,"hull_stress":47.8031951114,"fuel":31.2800082424,"oxygen":70.6608834801,"battery":60.6423559469,"position_x":19.6510026957,"position_y":229.1206468048,"sonar_signal":-0.6817054534,"radar_contact":113.590350619},{"time":163,"depth":60.2038796898,"speed":19.1801709294,"engine_temp":92.3413260481,"hull_stress":60.3418620577,"fuel":30.8123056785,"oxygen":70.5228223162,"battery":60.5141928432,"position_x":17.5485296833,"position_y":230.0571638689,"sonar_signal":-0.1919498499,"radar_contact":96.3926188032},{"time":164,"depth":59.1724972496,"speed":19.7601569468,"engine_temp":92.7893893225,"hull_stress":61.0240616291,"fuel":30.3359033243,"oxygen":70.385070567,"battery":60.3868548454,"position_x":15.3693775231,"position_y":230.992029966,"sonar_signal":0.3306623619,"radar_contact":93.7838068262},{"time":165,"depth":61.3713570809,"speed":19.3673504697,"engine_temp":94.6705416652,"hull_stress":61.4550756109,"fuel":29.8653930672,"oxygen":70.2466591599,"battery":60.2577577597,"position_x":13.2209721489,"position_y":231.8784337976,"sonar_signal":0.8968900895,"radar_contact":82.8167332485},{"time":166,"depth":61.4105336924,"speed":19.9926506426,"engine_temp":95.2894839376,"hull_stress":51.1209802835,"fuel":29.3855033076,"oxygen":70.1082359998,"battery":60.1286293328,"position_x":10.9905183553,"position_y":232.7620872494,"sonar_signal":1.0047321028,"radar_contact":89.7195182791},{"time":167,"depth":57.7354539544,"speed":20.4158008405,"engine_temp":94.3269189137,"hull_stress":46.9240467879,"fuel":28.899266295,"oxygen":69.9709153636,"battery":60.0024409696,"position_x":8.7002186234,"position_y":233.6318677062,"sonar_signal":0.9881299855,"radar_contact":72.0344032781},{"time":168,"depth":63.2286575804,"speed":18.4408600092,"engine_temp":94.6239314827,"hull_stress":57.088598002,"fuel":28.4426533948,"oxygen":69.8319467663,"battery":59.8718580435,"position_x":6.6203569414,"position_y":234.3875898515,"sonar_signal":0.7491255271,"radar_contact":85.206000345},{"time":169,"depth":59.8931495294,"speed":16.9760282853,"engine_temp":86.1037371886,"hull_stress":63.0822994142,"fuel":28.0080129706,"oxygen":69.6939788215,"battery":59.7439435239,"position_x":4.6957630715,"position_y":235.0552800187,"sonar_signal":0.3835935882,"radar_contact":86.4790405551},{"time":170,"depth":64.5517703491,"speed":18.8568521839,"engine_temp":91.3139845574,"hull_stress":57.6864194143,"fuel":27.5451601878,"oxygen":69.5546132904,"battery":59.6123021076,"position_x":2.5472293378,"position_y":235.7653274713,"sonar_signal":-0.2281937883,"radar_contact":75.8158162426},{"time":171,"depth":63.7542278467,"speed":17.9064353104,"engine_temp":95.2245730503,"hull_stress":65.3681426158,"fuel":27.0965636582,"oxygen":69.415487022,"battery":59.4812987253,"position_x":0.4971525286,"position_y":236.4090721442,"sonar_signal":-0.7316348117,"radar_contact":67.976929007},{"time":172,"depth":65.2465306436,"speed":18.5719830224,"engine_temp":92.1905583476,"hull_stress":58.5405978747,"fuel":26.6379839128,"oxygen":69.2759130628,"battery":59.3491015008,"position_x":-1.6389545459,"position_y":237.0445827539,"sonar_signal":-0.9602256922,"radar_contact":66.1209389311},{"time":173,"depth":73.8046254475,"speed":19.2528747897,"engine_temp":92.2910210245,"hull_stress":67.0538371395,"fuel":26.169190791,"oxygen":69.1337716752,"battery":59.2100578005,"position_x":-3.8631727215,"position_y":237.6695206787,"sonar_signal":-1.0443275521,"radar_contact":72.7108484837},{"time":174,"depth":65.1236817503,"speed":20.1426894809,"engine_temp":95.3364947344,"hull_stress":62.4998411248,"fuel":25.6870504488,"oxygen":68.9942345707,"battery":59.0779588551,"position_x":-6.2000026367,"position_y":238.2873461203,"sonar_signal":-1.0194801683,"radar_contact":73.1113738118},{"time":175,"depth":74.4007407545,"speed":18.2192002673,"engine_temp":95.6984825492,"hull_stress":64.6554787196,"fuel":25.2337624448,"oxygen":68.8519143484,"battery":58.9384382625,"position_x":-8.3221471766,"position_y":238.8131102049,"sonar_signal":-0.50885988,"radar_contact":66.4858316457},{"time":176,"depth":80.9920520355,"speed":18.308732566,"engine_temp":93.3623284278,"hull_stress":58.5559460454,"fuel":24.7791314563,"oxygen":68.7076167328,"battery":58.7936446208,"position_x":-10.4627956593,"position_y":239.3077247855,"sonar_signal":0.0437844988,"radar_contact":53.1987369137},{"time":177,"depth":74.3925494928,"speed":20.279053863,"engine_temp":99.4012554218,"hull_stress":66.323434495,"fuel":24.2949456483,"oxygen":68.565298968,"battery":58.6541305812,"position_x":-12.8422576262,"position_y":239.8176435204,"sonar_signal":0.5451566059,"radar_contact":43.0865721616},{"time":178,"depth":79.1365987523,"speed":18.1294324912,"engine_temp":93.0540796021,"hull_stress":72.709230241,"fuel":23.8430041609,"oxygen":68.4215579883,"battery":58.5108213022,"position_x":-14.9765745916,"position_y":240.2391054223,"sonar_signal":1.0476941667,"radar_contact":48.994751355},{"time":179,"depth":77.4905025303,"speed":19.7626510739,"engine_temp":91.501557365,"hull_stress":54.1957668001,"fuel":23.3665643948,"oxygen":68.2783108376,"battery":58.3688289002,"position_x":-17.3103556209,"position_y":240.6604892649,"sonar_signal":1.2954831515,"radar_contact":30.0960291896},{"time":180,"depth":90.1204170577,"speed":18.3986299042,"engine_temp":97.8763127607,"hull_stress":57.8150925181,"fuel":22.9105849463,"oxygen":68.1312747125,"battery":58.2167325666,"position_x":-19.4892389731,"position_y":241.0168673271,"sonar_signal":1.0528644288,"radar_contact":35.4841642787},{"time":181,"depth":90.8481291462,"speed":19.5746977881,"engine_temp":93.425606828,"hull_stress":72.2929138096,"fuel":22.4369644795,"oxygen":67.9840202737,"battery":58.0640540633,"position_x":-21.8134057009,"position_y":241.3572783255,"sonar_signal":0.6920877415,"radar_contact":39.8445923623},{"time":182,"depth":86.7342312759,"speed":17.1469571787,"engine_temp":91.5016987668,"hull_stress":66.8618950973,"fuel":21.9997601218,"oxygen":67.8380000043,"battery":57.9146666782,"position_x":-23.8540613552,"position_y":241.6210693858,"sonar_signal":0.1223567749,"radar_contact":42.5338513337},{"time":183,"depth":95.5743097972,"speed":17.0820887793,"engine_temp":91.0793285494,"hull_stress":63.4805484605,"fuel":21.5635287901,"oxygen":67.6893277114,"battery":57.7582072304,"position_x":-25.891184669,"position_y":241.8491402211,"sonar_signal":-0.4953050114,"radar_contact":35.2062546595},{"time":184,"depth":89.1868774735,"speed":19.3769591086,"engine_temp":92.8791935494,"hull_stress":57.9997228865,"fuel":21.0928744035,"oxygen":67.5425716482,"battery":57.6068577284,"position_x":-28.2061008051,"position_y":242.0679586865,"sonar_signal":-0.7966525358,"radar_contact":19.565031705},{"time":185,"depth":97.7701051694,"speed":17.4922378832,"engine_temp":95.1190815552,"hull_stress":68.6963438822,"fuel":20.6504908352,"oxygen":67.3932406166,"battery":57.4486416443,"position_x":-30.298980137,"position_y":242.2290327782,"sonar_signal":-1.1116263244,"radar_contact":23.8781906431},{"time":186,"depth":95.2802054902,"speed":17.8870882636,"engine_temp":94.3188860686,"hull_stress":77.1360311562,"fuel":20.2021845113,"oxygen":67.244656555,"battery":57.2924174799,"position_x":-32.4416717265,"position_y":242.3560087384,"sonar_signal":-1.0833073362,"radar_contact":24.6704514996},{"time":187,"depth":105.8439322515,"speed":18.9525829396,"engine_temp":97.5062630691,"hull_stress":76.8922183688,"fuel":19.7378957672,"oxygen":67.0929033753,"battery":57.1277423341,"position_x":-34.7140345205,"position_y":242.4500996177,"sonar_signal":-0.7220048201,"radar_contact":4.2020212422},{"time":188,"depth":105.6530054976,"speed":18.7097336083,"engine_temp":92.8864453374,"hull_stress":74.2317302797,"fuel":19.277249763,"oxygen":66.9412074736,"battery":56.9632199297,"position_x":-36.9585885395,"position_y":242.5026044002,"sonar_signal":-0.3139623961,"radar_contact":-7.8720061},{"time":189,"depth":111.7744282979,"speed":17.1466760467,"engine_temp":95.1702194623,"hull_stress":79.8997020845,"fuel":18.8400496223,"oxygen":66.7876751451,"battery":56.7938003871,"position_x":-39.0161617911,"position_y":242.5133144988,"sonar_signal":0.2835994556,"radar_contact":-18.4872521002},{"time":190,"depth":126.8662777652,"speed":18.1341566365,"engine_temp":95.9261925741,"hull_stress":76.6399101793,"fuel":18.3880372728,"oxygen":66.6296152618,"battery":56.6123073648,"position_x":-41.1920720136,"position_y":242.4846670634,"sonar_signal":0.8213008945,"radar_contact":13.9577936413},{"time":191,"depth":116.317639393,"speed":20.4594828575,"engine_temp":96.9365036824,"hull_stress":80.7227330816,"fuel":17.9011450299,"oxygen":66.47471997,"battery":56.4392532533,"position_x":-43.6459747406,"position_y":242.4067971394,"sonar_signal":1.1470148257,"radar_contact":12.180627356},{"time":192,"depth":130.5556580006,"speed":19.8068139868,"engine_temp":98.0456929714,"hull_stress":81.468704247,"fuel":17.4240428201,"oxygen":66.3155532726,"battery":56.2548087269,"position_x":-46.0197662748,"position_y":242.2868970629,"sonar_signal":1.258288664,"radar_contact":18.107663481},{"time":193,"depth":130.7151603322,"speed":20.1047354816,"engine_temp":99.2687396977,"hull_stress":76.6707265371,"fuel":16.9424717879,"oxygen":66.1563387245,"battery":56.0702365987,"position_x":-48.4265272277,"position_y":242.1196029685,"sonar_signal":0.8684480552,"radar_contact":14.6159966922},{"time":194,"depth":131.2422548331,"speed":20.0877538103,"engine_temp":97.0452425863,"hull_stress":87.2562569703,"fuel":16.4611554807,"oxygen":65.996966048,"battery":55.8852427948,"position_x":-50.8276204729,"position_y":241.9065107036,"sonar_signal":0.4637040494,"radar_contact":41.527878133},{"time":195,"depth":132.8435340293,"speed":20.1925505694,"engine_temp":100.866168664,"hull_stress":76.8872882252,"fuel":15.9782672222,"oxygen":65.8371129878,"battery":55.6989679676,"position_x":-53.2366558192,"position_y":241.6457584873,"sonar_signal":-0.1371586205,"radar_contact":39.1665821001},{"time":196,"depth":140.1181501583,"speed":20.5989791548,"engine_temp":98.1310805968,"hull_stress":89.0883967717,"fuel":15.4892825349,"oxygen":65.6750775428,"battery":55.5068734474,"position_x":-55.6885291175,"position_y":241.3319182457,"sonar_signal":-0.5743724455,"radar_contact":26.3611695939},{"time":197,"depth":136.9303052003,"speed":18.568309322,"engine_temp":99.9715800367,"hull_stress":81.1047865379,"fuel":15.0307578951,"oxygen":65.5139984512,"battery":55.3173292033,"position_x":-57.8927013516,"position_y":241.0055945381,"sonar_signal":-1.0004194517,"radar_contact":25.7250351135},{"time":198,"depth":143.8132505922,"speed":18.8452220429,"engine_temp":95.1870162779,"hull_stress":90.8368917715,"fuel":14.5680795644,"oxygen":65.3508544761,"battery":55.1222786028,"position_x":-60.1227282121,"position_y":240.6300540309,"sonar_signal":-1.1995116727,"radar_contact":38.7524306455},{"time":199,"depth":145.9509141358,"speed":21.8461222155,"engine_temp":103.1519183044,"hull_stress":88.187527687,"fuel":14.0603877312,"oxygen":65.1870692018,"battery":54.9255178715,"position_x":-62.6986211998,"position_y":240.1430023702,"sonar_signal":-0.9913751283,"radar_contact":45.5980700664},{"time":200,"depth":152.2553285016,"speed":19.2870090941,"engine_temp":93.8538886168,"hull_stress":102.9747176577,"fuel":13.5910825948,"oxygen":65.0213926033,"battery":54.7237136087,"position_x":-64.9636087727,"position_y":239.6671149256,"sonar_signal":-0.5874250398,"radar_contact":36.16141235},{"time":201,"depth":161.4507989709,"speed":20.8342296261,"engine_temp":101.6439243166,"hull_stress":102.3252125204,"fuel":13.0985691504,"oxygen":64.8529573636,"battery":54.5145529695,"position_x":-67.3993009353,"position_y":239.1032519315,"sonar_signal":-0.0398348613,"radar_contact":56.0008755343},{"time":202,"depth":160.999794564,"speed":20.4037532682,"engine_temp":100.9575521679,"hull_stress":95.9441162459,"fuel":12.6125128514,"oxygen":64.6846574252,"battery":54.3057531339,"position_x":-69.7727996137,"position_y":238.5020752963,"sonar_signal":0.4868466762,"radar_contact":53.0035830583},{"time":203,"depth":158.9263875529,"speed":19.8433835571,"engine_temp":99.1924533797,"hull_stress":105.1360432745,"fuel":12.134862098,"oxygen":64.5169795089,"battery":54.0986120238,"position_x":-72.0684818406,"position_y":237.869631421,"sonar_signal":0.9013268674,"radar_contact":81.475337881},{"time":204,"depth":169.3467973093,"speed":20.4130950316,"engine_temp":96.0373341175,"hull_stress":98.411906254,"fuel":11.6486656725,"oxygen":64.3461754697,"battery":53.883134586,"position_x":-74.4159409825,"position_y":237.1697488315,"sonar_signal":1.1981050781,"radar_contact":68.3952299784},{"time":205,"depth":169.9674260093,"speed":19.9946088438,"engine_temp":97.9879436875,"hull_stress":101.8260954225,"fuel":11.1687465399,"oxygen":64.1751852419,"battery":53.6671606452,"position_x":-76.7002973362,"position_y":236.4358475017,"sonar_signal":1.0786206578,"radar_contact":87.4439900711},{"time":206,"depth":172.4483658603,"speed":20.7597473563,"engine_temp":100.7693108403,"hull_stress":103.8341083596,"fuel":10.6773503295,"oxygen":64.0034507322,"battery":53.4492019525,"position_x":-79.055323019,"position_y":235.6235788134,"sonar_signal":0.7354278288,"radar_contact":78.1607350628},{"time":207,"depth":176.053275741,"speed":21.4099166648,"engine_temp":99.8805762318,"hull_stress":97.2599383587,"fuel":10.1762015796,"oxygen":63.8306347495,"battery":53.2283593319,"position_x":-81.4655836721,"position_y":234.7339829282,"sonar_signal":0.2031745813,"radar_contact":91.3696347227},{"time":208,"depth":177.6638232914,"speed":21.3035680427,"engine_temp":103.4562695878,"hull_stress":107.7424094206,"fuel":9.6766480589,"oxygen":63.6573356025,"battery":53.0062282733,"position_x":-83.8441824289,"position_y":233.797183634,"sonar_signal":-0.3481375364,"radar_contact":75.7743301199},{"time":209,"depth":180.5933293194,"speed":22.658692703,"engine_temp":101.8022404193,"hull_stress":105.5784242769,"fuel":9.1567676684,"oxygen":63.4831576037,"battery":52.7817536098,"position_x":-86.3517866529,"position_y":232.7459383876,"sonar_signal":-0.8739890353,"radar_contact":107.7098991635},{"time":210,"depth":179.6195420566,"speed":22.205403536,"engine_temp":101.0107256634,"hull_stress":100.7766724914,"fuel":8.6436866153,"oxygen":63.3092717411,"battery":52.5580579762,"position_x":-88.7860318227,"position_y":231.6620557011,"sonar_signal":-0.9984035895,"radar_contact":92.5049543346},{"time":211,"depth":187.4322645412,"speed":21.7809539536,"engine_temp":105.0,"hull_stress":121.6979215368,"fuel":8.136972306,"oxygen":63.1330420617,"battery":52.3281121645,"position_x":-91.1496671595,"position_y":230.5463804129,"sonar_signal":-1.0345517858,"radar_contact":104.8312670297},{"time":212,"depth":183.0875184582,"speed":22.2484633779,"engine_temp":103.0721688206,"hull_stress":107.4750497148,"fuel":7.6232453554,"oxygen":62.9581158062,"battery":52.1016421498,"position_x":-93.5380704542,"position_y":229.3532982412,"sonar_signal":-0.815341708,"radar_contact":84.554501908},{"time":213,"depth":198.9944910675,"speed":21.6368328455,"engine_temp":104.5000649505,"hull_stress":122.0166829675,"fuel":7.1186928627,"oxygen":62.7784174588,"battery":51.8624465569,"position_x":-95.8342226252,"position_y":228.1412414274,"sonar_signal":-0.3344237778,"radar_contact":83.0803147001},{"time":214,"depth":191.7748109559,"speed":21.676198982,"engine_temp":102.2739611602,"hull_stress":102.5611450328,"fuel":6.6135498779,"oxygen":62.6008850156,"battery":51.6290267081,"position_x":-98.1065622117,"position_y":226.8753732364,"sonar_signal":0.2291491261,"radar_contact":95.9980893369},{"time":215,"depth":197.77164802,"speed":20.948212288,"engine_temp":102.9484589559,"hull_stress":115.9879289789,"fuel":6.1193266936,"oxygen":62.4215535211,"battery":51.3908093897,"position_x":-100.2742255631,"position_y":225.6024423636,"sonar_signal":0.7345924524,"radar_contact":85.2737542235},{"time":216,"depth":193.9986785032,"speed":22.7769570198,"engine_temp":105.0,"hull_stress":106.8960078977,"fuel":5.5976723383,"oxygen":62.2433539176,"battery":51.1556104469,"position_x":-102.5988567756,"position_y":224.1648532605,"sonar_signal":0.9435408162,"radar_contact":115.3619614288},{"time":217,"depth":203.1413914644,"speed":22.2892611583,"engine_temp":105.0,"hull_stress":105.7490136049,"fuel":5.083333421,"oxygen":62.0624115002,"battery":50.9130973338,"position_x":-104.8407376628,"position_y":222.7060692344,"sonar_signal":1.0532702232,"radar_contact":89.7926855721},{"time":218,"depth":203.0887143448,"speed":23.4812184532,"engine_temp":104.9130687242,"hull_stress":121.3717777735,"fuel":4.5511151442,"oxygen":61.8814848859,"battery":50.6706263623,"position_x":-107.166291324,"position_y":221.115002329,"sonar_signal":1.011645969,"radar_contact":87.3981904334},{"time":219,"depth":200.1309285267,"speed":21.9249384242,"engine_temp":105.0,"hull_stress":112.0417712356,"fuel":4.0422410678,"oxygen":61.7014456073,"battery":50.4305216195,"position_x":-109.302519979,"position_y":219.5792128733,"sonar_signal":0.5089161792,"radar_contact":92.4043747831},{"time":220,"depth":207.0207748793,"speed":21.6965974126,"engine_temp":104.460806844,"hull_stress":117.1940467776,"fuel":3.5367921066,"oxygen":61.5193393748,"battery":50.1849049996,"position_x":-111.3803145295,"position_y":218.0103089592,"sonar_signal":-0.0536497071,"radar_contact":105.8229802549},{"time":221,"depth":204.4794524769,"speed":20.970371683,"engine_temp":97.894942379,"hull_stress":116.2581312296,"fuel":3.0422365314,"oxygen":61.3379955391,"battery":49.9413214376,"position_x":-113.3522774356,"position_y":216.4470253216,"sonar_signal":-0.5794477421,"radar_contact":121.4093602797},{"time":222,"depth":204.4890285894,"speed":22.5970028952,"engine_temp":104.6787223863,"hull_stress":114.4649703496,"fuel":2.5232814879,"oxygen":61.1566488305,"battery":49.6977302147,"position_x":-115.4366999857,"position_y":214.7126159102,"sonar_signal":-1.0853816528,"radar_contact":99.439753762},{"time":223,"depth":210.62414595,"speed":21.716881627,"engine_temp":105.0,"hull_stress":113.0052536517,"fuel":2.0175282635,"oxygen":60.9734615867,"battery":49.4492308979,"position_x":-117.3996736188,"position_y":212.9985257838,"sonar_signal":-1.2599731588,"radar_contact":104.494412704},{"time":224,"depth":213.871354238,"speed":21.2336144885,"engine_temp":102.7063797043,"hull_stress":107.95572495,"fuel":1.5190240462,"oxygen":60.7893001805,"battery":49.1981338145,"position_x":-119.2782988857,"position_y":211.2771184992,"sonar_signal":-1.0755466287,"radar_contact":94.3876123479},{"time":225,"depth":212.6600637837,"speed":21.4505609172,"engine_temp":105.0,"hull_stress":119.133711868,"fuel":1.0172656324,"oxygen":60.6055021613,"battery":48.9480057635,"position_x":-121.133737941,"position_y":209.492974887,"sonar_signal":-0.5848025974,"radar_contact":121.4295761097},{"time":226,"depth":212.3238233329,"speed":20.7313948736,"engine_temp":103.8912373346,"hull_stress":98.0030224313,"fuel":0.5262947093,"oxygen":60.4218050143,"battery":48.6981467049,"position_x":-122.884770376,"position_y":207.7258099336,"sonar_signal":-0.101449377,"radar_contact":96.0414928593},{"time":227,"depth":211.9709305299,"speed":20.8715959941,"engine_temp":102.8732461311,"hull_stress":119.2568028818,"fuel":0.0332207694,"oxygen":60.2382137352,"battery":48.4485699604,"position_x":-124.6039272824,"position_y":205.9044153553,"sonar_signal":0.5054144342,"radar_contact":75.7605060262},{"time":228,"depth":212.6202359048,"speed":18.4559851486,"engine_temp":100.3569657737,"hull_stress":117.7787855729,"fuel":0.0,"oxygen":60.0544276644,"battery":48.1984737717,"position_x":-126.0843841401,"position_y":204.2572285788,"sonar_signal":0.8358561096,"radar_contact":84.0000336281},{"time":229,"depth":222.0450758962,"speed":21.4635741777,"engine_temp":103.4712930485,"hull_stress":129.8122117985,"fuel":0.0,"oxygen":59.8678141416,"battery":47.940837711,"position_x":-127.7586653033,"position_y":202.3000247509,"sonar_signal":1.003102194,"radar_contact":84.2148355038},{"time":230,"depth":214.9182763463,"speed":19.8939810652,"engine_temp":99.841197309,"hull_stress":118.7860930121,"fuel":0.0,"oxygen":59.6833386587,"battery":47.6889030899,"position_x":-129.2654319274,"position_y":200.4483365238,"sonar_signal":0.9631031941,"radar_contact":81.2659326013},{"time":231,"depth":217.7745693428,"speed":19.8674704003,"engine_temp":102.8087854119,"hull_stress":126.0888602738,"fuel":0.0,"oxygen":59.4980062879,"battery":47.4346834344,"position_x":-130.7240836615,"position_y":198.5625340442,"sonar_signal":0.7353741997,"radar_contact":90.0155615596},{"time":232,"depth":226.7939861303,"speed":18.686190836,"engine_temp":100.109346175,"hull_stress":120.2821623635,"fuel":0.0,"oxygen":59.3099680921,"battery":47.1732482455,"position_x":-132.0516403834,"position_y":196.7554106857,"sonar_signal":0.2504792838,"radar_contact":92.1765538797},{"time":233,"depth":213.4090682988,"speed":17.7163035298,"engine_temp":100.0553048242,"hull_stress":121.4095320757,"fuel":0.0,"oxygen":59.1259453716,"battery":46.9225209909,"position_x":-133.2673032301,"position_y":195.0113193583,"sonar_signal":-0.3176872135,"radar_contact":79.0408582494},{"time":234,"depth":217.792534169,"speed":18.4625890658,"engine_temp":99.853009672,"hull_stress":123.8028645674,"fuel":0.0,"oxygen":58.9406076113,"battery":46.6682869636,"position_x":-134.4884390569,"position_y":193.1627212677,"sonar_signal":-0.7180672255,"radar_contact":68.2339565813},{"time":235,"depth":212.9312700537,"speed":18.5232906407,"engine_temp":99.6885667127,"hull_stress":119.9689231176,"fuel":0.0,"oxygen":58.7567282303,"battery":46.4179419475,"position_x":-135.6667926186,"position_y":191.2779666555,"sonar_signal":-0.9837719797,"radar_contact":53.2649174998},{"time":236,"depth":227.4100769028,"speed":17.0072157982,"engine_temp":98.3796631011,"hull_stress":129.5933532758,"fuel":0.0,"oxygen":58.5685052072,"battery":46.156013886,"position_x":-136.7049261805,"position_y":189.5208632686,"sonar_signal":-1.1221802794,"radar_contact":60.7234550902},{"time":237,"depth":213.9719522593,"speed":16.2417731639,"engine_temp":100.4908285448,"hull_stress":114.8440761185,"fuel":0.0,"oxygen":58.3843136216,"battery":45.9048363242,"position_x":-137.653787366,"position_y":187.8184199462,"sonar_signal":-0.9774287157,"radar_contact":77.088438765},{"time":238,"depth":215.2457711537,"speed":15.8118659338,"engine_temp":95.300906564,"hull_stress":116.1749944253,"fuel":0.0,"oxygen":58.1997398902,"battery":45.6526397073,"position_x":-138.5354142754,"position_y":186.1382558189,"sonar_signal":-0.442401874,"radar_contact":71.0272072536},{"time":239,"depth":222.9517100871,"speed":16.8785421364,"engine_temp":101.3440435052,"hull_stress":130.6522282102,"fuel":0.0,"oxygen":58.0128543772,"battery":45.3942783392,"position_x":-139.4308453637,"position_y":184.3215142784,"sonar_signal":0.1215784792,"radar_contact":45.8948447488},{"time":240,"depth":220.4800132248,"speed":16.249202856,"engine_temp":101.4532858883,"hull_stress":117.179524995,"fuel":0.0,"oxygen":57.8267103732,"battery":45.1378943286,"position_x":-140.248268784,"position_y":182.5512188517,"sonar_signal":0.5953805421,"radar_contact":54.5577201766},{"time":241,"depth":219.0124131621,"speed":15.858383692,"engine_temp":93.1987037339,"hull_stress":111.423418732,"fuel":0.0,"oxygen":57.6410066493,"battery":44.8826843981,"position_x":-141.001880328,"position_y":180.8037917028,"sonar_signal":0.9942799912,"radar_contact":56.175375966},{"time":242,"depth":225.3545428711,"speed":14.8770305343,"engine_temp":94.517733119,"hull_stress":122.6125309738,"fuel":0.0,"oxygen":57.4534002864,"battery":44.6224007638,"position_x":-141.6669016113,"position_y":179.1470353439,"sonar_signal":1.2278553404,"radar_contact":37.886219686},{"time":243,"depth":224.9687126042,"speed":14.1574387132,"engine_temp":91.0985792905,"hull_stress":130.9974463533,"fuel":0.0,"oxygen":57.2659096726,"battery":44.3624257937,"position_x":-142.2593514871,"position_y":177.554791843,"sonar_signal":0.905860714,"radar_contact":43.2561779076},{"time":244,"depth":217.5612198843,"speed":14.8002042057,"engine_temp":98.1798941797,"hull_stress":113.5897577504,"fuel":0.0,"oxygen":57.0806413067,"battery":44.1083768178,"position_x":-142.8359923264,"position_y":175.8749857876,"sonar_signal":0.6436125817,"radar_contact":36.208847626},{"time":245,"depth":218.9928006957,"speed":14.5544540469,"engine_temp":95.012963108,"hull_stress":120.0974102164,"fuel":0.0,"oxygen":56.8949434665,"battery":43.8531825772,"position_x":-143.3606337268,"position_y":174.20911241,"sonar_signal":0.0259751922,"radar_contact":38.5699480087},{"time":246,"depth":224.2735195989,"speed":12.6579613974,"engine_temp":93.5670492977,"hull_stress":124.121683333,"fuel":0.0,"oxygen":56.7076614106,"battery":43.5937637616,"position_x":-143.7796746192,"position_y":172.7491020883,"sonar_signal":-0.4908939419,"radar_contact":24.219477551},{"time":247,"depth":218.0887171698,"speed":11.3021627072,"engine_temp":95.7377652027,"hull_stress":110.1512539645,"fuel":0.0,"oxygen":56.5222347954,"battery":43.3392927878,"position_x":-144.1203045233,"position_y":171.4363145322,"sonar_signal":-1.0639512573,"radar_contact":16.6305172206},{"time":248,"depth":221.3506271569,"speed":12.5855204269,"engine_temp":92.0173002353,"hull_stress":109.7293660596,"fuel":0.0,"oxygen":56.3358296073,"battery":43.0822122861,"position_x":-144.4619995942,"position_y":169.9652138728,"sonar_signal":-1.2394153116,"radar_contact":25.6904197476},{"time":249,"depth":222.4615713925,"speed":12.1947424196,"engine_temp":91.3545158996,"hull_stress":130.7868161613,"fuel":0.0,"oxygen":56.1490911359,"battery":42.824243029,"position_x":-144.7563996085,"position_y":168.5317642832,"sonar_signal":-1.1502331444,"radar_contact":20.4968029376}];
+        
+        // ===== GLOBAL STATE =====
+        let currentDataIndex = 0;
+        let radarAngle = 0;
+        let animationFrameId = null;
+        
+        // ===== COLOR SCHEME (NAVY TACTICAL) =====
+        const COLORS = {
+            bg: '#050a14',
+            panel: '#0d1624',
+            grid: '#1e2f47',
+            cyan: '#00d9ff',
+            blue: '#007bff',
+            neon: '#39ff14',
+            navy: '#001a35',
+            amber: '#ffb300',
+            red: '#ff3d00',
+            text: '#e1f5fe'
+        };
+        
+        // ===== PLOTLY CONFIGURATION =====
+        const chartLayout = {
+            paper_bgcolor: 'rgba(0,0,0,0)',
+            plot_bgcolor: 'rgba(0,0,0,0)',
+            font: {
+                family: 'JetBrains Mono, monospace',
+                size: 10,
+                color: COLORS.text
+            },
+            margin: { l: 40, r: 15, t: 15, b: 35 },
+            xaxis: {
+                showgrid: true,
+                gridcolor: COLORS.grid,
+                gridwidth: 0.5,
+                zeroline: false,
+                tickfont: { size: 9 }
+            },
+            yaxis: {
+                showgrid: true,
+                gridcolor: COLORS.grid,
+                gridwidth: 0.5,
+                zeroline: false,
+                tickfont: { size: 9 }
+            },
+            showlegend: false
+        };
+        
+        const chartConfig = {
+            responsive: true,
+            displayModeBar: false
+        };
+        
+        // ===== FORCE ENTER FUNCTION =====
+        function forceEnter() {
+            document.getElementById('diagnostic-overlay').classList.add('hidden');
+        }
+        
+        // ===== INITIALIZATION =====
+        async function initializeTacticalSystems() {
+            const diagStatus = document.getElementById('diag-status');
+            const diagHealth = document.getElementById('diag-health');
+            
+            // Check library availability
+            const plotlyReady = typeof Plotly !== 'undefined';
+            const threeReady = typeof THREE !== 'undefined';
+            
+            diagHealth.innerHTML = `
+                Plotly.js: <span style="color: ${plotlyReady ? COLORS.green : COLORS.red}">[${plotlyReady ? 'ONLINE' : 'OFFLINE'}]</span><br>
+                Three.js: <span style="color: ${threeReady ? COLORS.green : COLORS.red}">[${threeReady ? 'ONLINE' : 'OFFLINE'}]</span>
+            `;
+            
+            if (!plotlyReady || !threeReady) {
+                diagStatus.textContent = 'Waiting for dependencies...';
+                diagHealth.innerHTML += '<br><br>Retrying in 2 seconds...';
+                setTimeout(initializeTacticalSystems, 2000);
+                return;
+            }
+            
+            try {
+                diagStatus.textContent = 'Rendering tactical displays...';
+                
+                // Render all visualizations
+                await Promise.all([
+                    renderDepthChart(),
+                    renderEngineChart(),
+                    renderHullChart(),
+                    renderNavChart(),
+                    renderSonarDisplay(),
+                    renderRadarDisplay(),
+                    renderTerrainMap(),
+                    renderPowerChart(),
+                    renderResourceChart()
+                ]);
+                
+                diagStatus.textContent = 'Initializing 3D systems...';
+                init3DSubmarine();
+                
+                diagStatus.textContent = 'Loading metrics...';
+                updateMetrics();
+                updateStatusBar();
+                startMissionTimer();
+                
+                diagStatus.textContent = 'Starting real-time updates...';
+                startDynamicUpdates();
+                
+                diagStatus.textContent = 'Systems online!';
+                
+                // Auto-hide diagnostic overlay
+                setTimeout(() => {
+                    document.getElementById('diagnostic-overlay').classList.add('hidden');
+                }, 1000);
+                
+            } catch (error) {
+                console.error('Initialization error:', error);
+                diagStatus.textContent = 'Critical Error - Check Console';
+                diagHealth.innerHTML = `<span style="color: ${COLORS.red}">Error: ${error.message}</span>`;
+            }
+        }
+        
+        // ===== DYNAMIC UPDATES =====
+        function startDynamicUpdates() {
+            setInterval(() => {
+                currentDataIndex = (currentDataIndex + 1) % MISSION_DATA.length;
+                
+                // Update all dynamic charts
+                updateDepthChart();
+                updateEngineChart();
+                updateHullChart();
+                updateNavChart();
+                updateSonarDisplay();
+                updateResourceChart();
+                updatePowerChart();
+                
+                // Update metrics and status
+                updateMetrics();
+                updateStatusBar();
+            }, 500); // Update every 500ms for smooth animation
+            
+            // Update radar sweep more frequently
+            setInterval(() => {
+                updateRadarDisplay();
+            }, 50);
+        }
+        
+        // ===== DEPTH CHART =====
+        function renderDepthChart() {
+            return new Promise((resolve) => {
+                const windowSize = 50;
+                const data = MISSION_DATA.slice(0, windowSize);
+                
+                Plotly.newPlot('depth-chart', [{
+                    x: data.map(d => d.time),
+                    y: data.map(d => d.depth),
+                    type: 'scatter',
+                    mode: 'lines',
+                    fill: 'tozeroy',
+                    line: { 
+                        color: COLORS.cyan, 
+                        width: 2 
+                    },
+                    fillcolor: 'rgba(0, 229, 255, 0.1)'
+                }], {
+                    ...chartLayout,
+                    yaxis: { 
+                        ...chartLayout.yaxis, 
+                        autorange: 'reversed',
+                        title: 'Depth (m)'
+                    },
+                    xaxis: {
+                        ...chartLayout.xaxis,
+                        title: 'Time'
+                    }
+                }, chartConfig);
+                resolve();
+            });
+        }
+        
+        function updateDepthChart() {
+            const windowSize = 50;
+            const start = Math.max(0, currentDataIndex - windowSize);
+            const data = MISSION_DATA.slice(start, currentDataIndex + 1);
+            
+            Plotly.react('depth-chart', [{
+                x: data.map(d => d.time),
+                y: data.map(d => d.depth),
+                type: 'scatter',
+                mode: 'lines',
+                fill: 'tozeroy',
+                line: { color: COLORS.cyan, width: 2 },
+                fillcolor: 'rgba(0, 229, 255, 0.1)'
+            }], {
+                ...chartLayout,
+                yaxis: { 
+                    ...chartLayout.yaxis, 
+                    autorange: 'reversed',
+                    title: 'Depth (m)'
+                }
+            }, chartConfig);
+        }
+        
+        // ===== ENGINE CHART =====
+        function renderEngineChart() {
+            return new Promise((resolve) => {
+                const windowSize = 50;
+                const data = MISSION_DATA.slice(0, windowSize);
+                
+                Plotly.newPlot('engine-chart', [{
+                    x: data.map(d => d.time),
+                    y: data.map(d => d.engine_temp),
+                    type: 'scatter',
+                    mode: 'lines',
+                    fill: 'tozeroy',
+                    line: { 
+                        color: COLORS.amber, 
+                        width: 2 
+                    },
+                    fillcolor: 'rgba(255, 167, 38, 0.1)'
+                }], {
+                    ...chartLayout,
+                    yaxis: {
+                        ...chartLayout.yaxis,
+                        title: 'Temp (°C)'
+                    }
+                }, chartConfig);
+                resolve();
+            });
+        }
+        
+        function updateEngineChart() {
+            const windowSize = 50;
+            const start = Math.max(0, currentDataIndex - windowSize);
+            const data = MISSION_DATA.slice(start, currentDataIndex + 1);
+            
+            Plotly.react('engine-chart', [{
+                x: data.map(d => d.time),
+                y: data.map(d => d.engine_temp),
+                type: 'scatter',
+                mode: 'lines',
+                fill: 'tozeroy',
+                line: { color: COLORS.amber, width: 2 },
+                fillcolor: 'rgba(255, 167, 38, 0.1)'
+            }], {
+                ...chartLayout,
+                yaxis: { ...chartLayout.yaxis, title: 'Temp (°C)' }
+            }, chartConfig);
+        }
+        
+        // ===== HULL STRESS CHART =====
+        function renderHullChart() {
+            return new Promise((resolve) => {
+                const windowSize = 50;
+                const data = MISSION_DATA.slice(0, windowSize);
+                
+                Plotly.newPlot('hull-chart', [{
+                    x: data.map(d => d.time),
+                    y: data.map(d => d.hull_stress),
+                    type: 'scatter',
+                    mode: 'lines',
+                    fill: 'tozeroy',
+                    line: { 
+                        color: COLORS.red, 
+                        width: 2 
+                    },
+                    fillcolor: 'rgba(255, 23, 68, 0.1)'
+                }], {
+                    ...chartLayout,
+                    yaxis: {
+                        ...chartLayout.yaxis,
+                        title: 'Stress (MPa)'
+                    }
+                }, chartConfig);
+                resolve();
+            });
+        }
+        
+        function updateHullChart() {
+            const windowSize = 50;
+            const start = Math.max(0, currentDataIndex - windowSize);
+            const data = MISSION_DATA.slice(start, currentDataIndex + 1);
+            
+            Plotly.react('hull-chart', [{
+                x: data.map(d => d.time),
+                y: data.map(d => d.hull_stress),
+                type: 'scatter',
+                mode: 'lines',
+                fill: 'tozeroy',
+                line: { color: COLORS.red, width: 2 },
+                fillcolor: 'rgba(255, 23, 68, 0.1)'
+            }], {
+                ...chartLayout,
+                yaxis: { ...chartLayout.yaxis, title: 'Stress (MPa)' }
+            }, chartConfig);
+        }
+        
+        // ===== NAVIGATION CHART =====
+        function renderNavChart() {
+            return new Promise((resolve) => {
+                const data = MISSION_DATA.slice(0, currentDataIndex + 1);
+                
+                Plotly.newPlot('nav-chart', [{
+                    x: data.map(d => d.position_x),
+                    y: data.map(d => d.position_y),
+                    type: 'scatter',
+                    mode: 'lines+markers',
+                    line: { 
+                        color: COLORS.cyan, 
+                        width: 2 
+                    },
+                    marker: {
+                        color: COLORS.cyan,
+                        size: 3
+                    }
+                }], {
+                    ...chartLayout,
+                    xaxis: {
+                        ...chartLayout.xaxis,
+                        title: 'X Position (km)'
+                    },
+                    yaxis: {
+                        ...chartLayout.yaxis,
+                        title: 'Y Position (km)'
+                    }
+                }, chartConfig);
+                resolve();
+            });
+        }
+        
+        function updateNavChart() {
+            const data = MISSION_DATA.slice(0, currentDataIndex + 1);
+            
+            Plotly.react('nav-chart', [{
+                x: data.map(d => d.position_x),
+                y: data.map(d => d.position_y),
+                type: 'scatter',
+                mode: 'lines+markers',
+                line: { color: COLORS.cyan, width: 2 },
+                marker: { color: COLORS.cyan, size: 3 }
+            }], {
+                ...chartLayout,
+                xaxis: { ...chartLayout.xaxis, title: 'X Position (km)' },
+                yaxis: { ...chartLayout.yaxis, title: 'Y Position (km)' }
+            }, chartConfig);
+        }
+        
+        // ===== SONAR DISPLAY - DYNAMIC =====
+        function renderSonarDisplay() {
+            return new Promise((resolve) => {
+                const windowSize = 100;
+                const data = MISSION_DATA.slice(0, windowSize);
+                
+                Plotly.newPlot('sonar-display', [{
+                    x: data.map(d => d.time),
+                    y: data.map(d => d.sonar_signal),
+                    type: 'scatter',
+                    mode: 'lines',
+                    line: { 
+                        color: COLORS.green, 
+                        width: 2,
+                        shape: 'spline'
+                    },
+                    fill: 'tozeroy',
+                    fillcolor: 'rgba(0, 255, 65, 0.1)'
+                }], {
+                    ...chartLayout,
+                    yaxis: {
+                        ...chartLayout.yaxis,
+                        title: 'Signal Strength'
+                    }
+                }, chartConfig);
+                resolve();
+            });
+        }
+        
+        function updateSonarDisplay() {
+            const windowSize = 100;
+            const start = Math.max(0, currentDataIndex - windowSize);
+            const data = MISSION_DATA.slice(start, currentDataIndex + 1);
+            
+            Plotly.react('sonar-display', [{
+                x: data.map(d => d.time),
+                y: data.map(d => d.sonar_signal),
+                type: 'scatter',
+                mode: 'lines',
+                line: { color: COLORS.green, width: 2, shape: 'spline' },
+                fill: 'tozeroy',
+                fillcolor: 'rgba(0, 255, 65, 0.1)'
+            }], {
+                ...chartLayout,
+                yaxis: { ...chartLayout.yaxis, title: 'Signal Strength' }
+            }, chartConfig);
+        }
+        
+        // ===== RADAR DISPLAY - NAVY TACTICAL SWEEP =====
+        function renderRadarDisplay() {
+            return new Promise((resolve) => {
+                const current = MISSION_DATA[currentDataIndex];
+                const r = Math.sqrt(current.position_x**2 + current.position_y**2) % 100;
+                const theta = (Math.atan2(current.position_y, current.position_x) * 180 / Math.PI + 360) % 360;
+
+                const sweepData = [
+                    // Concentric Continuous White Rings
+                    { type: 'scatterpolar', r: [25, 25], theta: [0, 360], mode: 'lines', line: { color: 'rgba(255, 255, 255, 0.3)', width: 1 } },
+                    { type: 'scatterpolar', r: [50, 50], theta: [0, 360], mode: 'lines', line: { color: 'rgba(255, 255, 255, 0.3)', width: 1 } },
+                    { type: 'scatterpolar', r: [75, 75], theta: [0, 360], mode: 'lines', line: { color: 'rgba(255, 255, 255, 0.3)', width: 1 } },
+                    { type: 'scatterpolar', r: [100, 100], theta: [0, 360], mode: 'lines', line: { color: 'rgba(255, 255, 255, 0.7)', width: 2 } },
+                    
+                    // Cinematic Scan Wedge (Blue Light Flare)
+                    {
+                        type: 'scatterpolar',
+                        r: [0, 100, 100, 0],
+                        theta: [radarAngle, radarAngle, radarAngle - 15, radarAngle],
+                        fill: 'toself',
+                        fillcolor: 'rgba(0, 217, 255, 0.3)',
+                        line: { color: COLORS.cyan, width: 2 },
+                        name: 'Scan Beam'
+                    },
+                    // Contacts
+                    {
+                        type: 'scatterpolar',
+                        r: [r],
+                        theta: [theta],
+                        mode: 'markers',
+                        marker: {
+                            color: COLORS.cyan,
+                            size: 14,
+                            symbol: 'diamond',
+                            line: { color: COLORS.text, width: 2 },
+                            opacity: 0.9
+                        },
+                        name: 'Target'
+                    }
+                ];
+
+                Plotly.newPlot('radar-display', sweepData, {
+                    ...chartLayout,
+                    polar: {
+                        bgcolor: 'rgba(0,0,0,0)',
+                        radialaxis: { 
+                            visible: true, 
+                            range: [0, 100], 
+                            gridcolor: 'rgba(255, 255, 255, 0.15)', 
+                            showticklabels: false 
+                        },
+                        angularaxis: { 
+                            gridcolor: 'rgba(255, 255, 255, 0.15)', 
+                            color: COLORS.text, 
+                            rotation: 90, 
+                            direction: 'clockwise' 
+                        }
+                    },
+                    margin: { l: 20, r: 20, t: 20, b: 20 },
+                    showlegend: false
+                }, chartConfig);
+                resolve();
+            });
+        }
+
+        function updateRadarDisplay() {
+            radarAngle = (radarAngle + 4) % 360;
+            const current = MISSION_DATA[currentDataIndex];
+            const r = Math.sqrt(current.position_x**2 + current.position_y**2) % 100;
+            const theta = (Math.atan2(current.position_y, current.position_x) * 180 / Math.PI + 360) % 360;
+
+            Plotly.react('radar-display', [
+                // Keep White Rings
+                { type: 'scatterpolar', r: [25, 25], theta: [0, 360], mode: 'lines', line: { color: 'rgba(255, 255, 255, 0.3)', width: 1 } },
+                { type: 'scatterpolar', r: [50, 50], theta: [0, 360], mode: 'lines', line: { color: 'rgba(255, 255, 255, 0.3)', width: 1 } },
+                { type: 'scatterpolar', r: [75, 75], theta: [0, 360], mode: 'lines', line: { color: 'rgba(255, 255, 255, 0.3)', width: 1 } },
+                { type: 'scatterpolar', r: [100, 100], theta: [0, 360], mode: 'lines', line: { color: 'rgba(255, 255, 255, 0.7)', width: 2 } },
+                
+                // Update Blue Scan Beam
+                {
+                    type: 'scatterpolar',
+                    r: [0, 100, 100, 0],
+                    theta: [radarAngle, radarAngle, radarAngle - 20, radarAngle],
+                    fill: 'toself',
+                    fillcolor: 'rgba(0, 217, 255, 0.3)',
+                    line: { color: COLORS.cyan, width: 2 },
+                    name: 'Scan'
+                },
+                // Update Target
+                {
+                    type: 'scatterpolar',
+                    r: [r],
+                    theta: [theta],
+                    mode: 'markers',
+                    marker: {
+                        color: COLORS.cyan,
+                        size: 15,
+                        symbol: 'diamond',
+                        line: { color: COLORS.text, width: 2 },
+                        opacity: 0.9
+                    },
+                    name: 'Target'
+                }
+            ], {
+                ...chartLayout,
+                polar: {
+                    bgcolor: 'rgba(0,0,0,0)',
+                    radialaxis: { 
+                        visible: true, 
+                        range: [0, 100], 
+                        gridcolor: 'rgba(255, 255, 255, 0.15)', 
+                        showticklabels: false 
+                    },
+                    angularaxis: { 
+                        gridcolor: 'rgba(255, 255, 255, 0.15)', 
+                        color: COLORS.text, 
+                        rotation: 90, 
+                        direction: 'clockwise' 
+                    }
+                },
+                margin: { l: 20, r: 20, t: 20, b: 20 },
+                showlegend: false
+            }, chartConfig);
+        }
+        
+        // ===== TERRAIN MAP - ENHANCED WITH MEANING & LEGENDS =====
+        function renderTerrainMap() {
+            return new Promise((resolve) => {
+                const size = 60;
+                const x = Array.from({length: size}, (_, i) => i * 0.5); // km
+                const y = Array.from({length: size}, (_, i) => i * 0.5); // km
+                const z = [];
+                
+                // Generate realistic seafloor terrain
+                for (let i = 0; i < size; i++) {
+                    const row = [];
+                    for (let j = 0; j < size; j++) {
+                        // Base depth
+                        let depth = -200;
+                        
+                        // Underwater mountains/ridges
+                        depth += Math.sin(i/5) * Math.cos(j/5) * 80;
+                        
+                        // Valleys and trenches
+                        depth += Math.sin(i/8) * 60;
+                        depth += Math.cos(j/7) * 50;
+                        
+                        // Detailed texture
+                        depth += Math.sin(i/2) * Math.cos(j/2) * 15;
+                        depth += Math.random() * 20 - 10;
+                        
+                        row.push(depth);
+                    }
+                    z.push(row);
+                }
+                
+                Plotly.newPlot('terrain-map', [{
+                    type: 'surface',
+                    x: x,
+                    y: y,
+                    z: z,
+                    colorscale: [
+                        [0, '#000033'],      // Deep trench
+                        [0.2, '#000066'],    // Deep ocean
+                        [0.4, '#003399'],    // Medium depth
+                        [0.6, '#0066cc'],    // Shallow
+                        [0.8, COLORS.blue],  // Ridge
+                        [1, COLORS.cyan]     // Peak
+                    ],
+                    showscale: true,
+                    colorbar: {
+                        title: 'Depth (m)',
+                        titleside: 'right',
+                        tickmode: 'linear',
+                        tick0: -300,
+                        dtick: 50,
+                        len: 0.8,
+                        thickness: 15,
+                        bgcolor: 'rgba(0,0,0,0.3)',
+                        bordercolor: COLORS.grid,
+                        borderwidth: 1,
+                        font: {
+                            color: COLORS.text,
+                            size: 10,
+                            family: 'Inter, sans-serif'
+                        }
+                    },
+                    contours: {
+                        z: {
+                            show: true,
+                            usecolormap: true,
+                            highlightcolor: COLORS.cyan,
+                            project: {z: true},
+                            width: 2
+                        }
+                    },
+                    lighting: {
+                        ambient: 0.5,
+                        diffuse: 0.8,
+                        specular: 0.3,
+                        roughness: 0.5
+                    }
+                }], {
+                    ...chartLayout,
+                    scene: {
+                        bgcolor: COLORS.bg,
+                        xaxis: { 
+                            gridcolor: COLORS.grid,
+                            color: COLORS.text,
+                            title: 'X Position (km)',
+                            titlefont: { size: 10, family: 'Inter, sans-serif' }
+                        },
+                        yaxis: { 
+                            gridcolor: COLORS.grid,
+                            color: COLORS.text,
+                            title: 'Y Position (km)',
+                            titlefont: { size: 10, family: 'Inter, sans-serif' }
+                        },
+                        zaxis: { 
+                            gridcolor: COLORS.grid,
+                            color: COLORS.text,
+                            title: 'Depth (m)',
+                            titlefont: { size: 10, family: 'Inter, sans-serif' }
+                        },
+                        camera: {
+                            eye: { x: 1.5, y: 1.5, z: 1.2 }
+                        }
+                    },
+                    margin: { l: 0, r: 0, t: 20, b: 0 }
+                }, chartConfig);
+                resolve();
+            });
+        }
+        
+        // ===== POWER CHART - TRANSLUCENT NAVY DONUT =====
+        function renderPowerChart() {
+            return new Promise((resolve) => {
+                const current = MISSION_DATA[currentDataIndex];
+                
+                Plotly.newPlot('power-chart', [{
+                    values: [current.fuel, current.oxygen, current.battery],
+                    labels: ['Fuel', 'Oxygen', 'Battery'],
+                    type: 'pie',
+                    hole: 0.6,
+                    marker: {
+                        colors: [
+                            'rgba(0, 217, 255, 0.7)', 
+                            'rgba(0, 123, 255, 0.7)', 
+                            'rgba(0, 26, 53, 0.9)'
+                        ],
+                        line: { color: COLORS.bg, width: 2 }
+                    },
+                    textinfo: 'label+percent',
+                    textfont: {
+                        color: COLORS.text,
+                        size: 9,
+                        family: 'JetBrains Mono'
+                    },
+                    textposition: 'inside'
+                }], {
+                    ...chartLayout,
+                    showlegend: false,
+                    margin: { l: 10, r: 10, t: 10, b: 10 },
+                    annotations: [{
+                        font: { size: 10, color: COLORS.cyan, family: 'JetBrains Mono' },
+                        showarrow: false, text: 'SYS', x: 0.5, y: 0.5
+                    }]
+                }, chartConfig);
+                resolve();
+            });
+        }
+        
+        function updatePowerChart() {
+            const current = MISSION_DATA[currentDataIndex];
+            Plotly.restyle('power-chart', {
+                values: [[current.fuel, current.oxygen, current.battery]]
+            });
+        }
+        
+        // ===== RESOURCE CHART - DYNAMIC =====
+        function renderResourceChart() {
+            return new Promise((resolve) => {
+                const windowSize = 50;
+                const data = MISSION_DATA.slice(0, windowSize);
+                
+                Plotly.newPlot('resource-chart', [
+                    {
+                        x: data.map(d => d.time),
+                        y: data.map(d => d.fuel),
+                        name: 'Fuel',
+                        type: 'scatter',
+                        mode: 'lines',
+                        line: { color: COLORS.amber, width: 2 }
+                    },
+                    {
+                        x: data.map(d => d.time),
+                        y: data.map(d => d.oxygen),
+                        name: 'Oxygen',
+                        type: 'scatter',
+                        mode: 'lines',
+                        line: { color: COLORS.green, width: 2 }
+                    },
+                    {
+                        x: data.map(d => d.time),
+                        y: data.map(d => d.battery),
+                        name: 'Battery',
+                        type: 'scatter',
+                        mode: 'lines',
+                        line: { color: COLORS.blue, width: 2 }
+                    }
+                ], {
+                    ...chartLayout,
+                    showlegend: true,
+                    legend: {
+                        x: 0.65,
+                        y: 1,
+                        font: { size: 10, color: COLORS.text, family: 'Inter, sans-serif' },
+                        bgcolor: 'rgba(0,0,0,0.3)',
+                        bordercolor: COLORS.grid,
+                        borderwidth: 1
+                    },
+                    yaxis: {
+                        ...chartLayout.yaxis,
+                        range: [0, 100],
+                        title: 'Level (%)'
+                    }
+                }, chartConfig);
+                resolve();
+            });
+        }
+        
+        function updateResourceChart() {
+            const windowSize = 50;
+            const start = Math.max(0, currentDataIndex - windowSize);
+            const data = MISSION_DATA.slice(start, currentDataIndex + 1);
+            
+            Plotly.react('resource-chart', [
+                {
+                    x: data.map(d => d.time),
+                    y: data.map(d => d.fuel),
+                    name: 'Fuel',
+                    type: 'scatter',
+                    mode: 'lines',
+                    line: { color: COLORS.amber, width: 2 }
+                },
+                {
+                    x: data.map(d => d.time),
+                    y: data.map(d => d.oxygen),
+                    name: 'Oxygen',
+                    type: 'scatter',
+                    mode: 'lines',
+                    line: { color: COLORS.green, width: 2 }
+                },
+                {
+                    x: data.map(d => d.time),
+                    y: data.map(d => d.battery),
+                    name: 'Battery',
+                    type: 'scatter',
+                    mode: 'lines',
+                    line: { color: COLORS.blue, width: 2 }
+                }
+            ], {
+                ...chartLayout,
+                showlegend: true,
+                legend: {
+                    x: 0.65,
+                    y: 1,
+                    font: { size: 10, color: COLORS.text, family: 'Inter, sans-serif' },
+                    bgcolor: 'rgba(0,0,0,0.3)',
+                    bordercolor: COLORS.grid,
+                    borderwidth: 1
+                },
+                yaxis: {
+                    ...chartLayout.yaxis,
+                    range: [0, 100],
+                    title: 'Level (%)'
+                }
+            }, chartConfig);
+        }
+        
+        // ===== 3D SUBMARINE MODEL - ULTRA REALISTIC & LARGER =====
+        function init3DSubmarine() {
+            const container = document.getElementById('submarine-3d-viewer');
+            const width = container.clientWidth;
+            const height = container.clientHeight;
+            
+            // Scene setup
+            const scene = new THREE.Scene();
+            scene.fog = new THREE.FogExp2(0x0a0e14, 0.001);
+            
+            // Camera - Moved Closer for Larger Scale
+            const camera = new THREE.PerspectiveCamera(45, width / height, 0.1, 1000);
+            camera.position.set(12, 8, 16);
+            camera.lookAt(0, 0, 0);
+            
+            // Renderer
+            const renderer = new THREE.WebGLRenderer({ 
+                antialias: true, 
+                alpha: true 
+            });
+            renderer.setSize(width, height);
+            renderer.setClearColor(0x0a0e14, 0.3);
+            renderer.shadowMap.enabled = true;
+            renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+            container.appendChild(renderer.domElement);
+            
+            // Lighting - Cinematic Ocean Depth
+            const ambientLight = new THREE.AmbientLight(0x00d9ff, 0.2);
+            scene.add(ambientLight);
+            
+            const surfaceLight = new THREE.DirectionalLight(0xffffff, 1.0);
+            surfaceLight.position.set(10, 20, 10);
+            surfaceLight.castShadow = true;
+            scene.add(surfaceLight);
+            
+            const deepSpot = new THREE.SpotLight(0x00d9ff, 2, 100);
+            deepSpot.position.set(0, 30, 0);
+            deepSpot.angle = Math.PI / 4;
+            deepSpot.penumbra = 0.3;
+            scene.add(deepSpot);
+            
+            // Submarine group
+            const submarineGroup = new THREE.Group();
+            
+            // Main hull - Hyper-Realistic Solid Mesh
+            const hullGeometry = new THREE.CylinderGeometry(1.5, 1.5, 18, 48);
+            const hullMaterial = new THREE.MeshStandardMaterial({
+                color: 0x2c3e50,
+                metalness: 0.8,
+                roughness: 0.4,
+                emissive: 0x00d9ff,
+                emissiveIntensity: 0.05
+            });
+            const hull = new THREE.Mesh(hullGeometry, hullMaterial);
+            hull.rotation.z = Math.PI / 2;
+            hull.castShadow = true;
+            hull.receiveShadow = true;
+            submarineGroup.add(hull);
+            
+            // Wireframe overlay - More prominent
+            const wireframeGeometry = new THREE.EdgesGeometry(hullGeometry);
+            const wireframeMaterial = new THREE.LineBasicMaterial({
+                color: 0x00d9ff,
+                transparent: true,
+                opacity: 1.0,
+                linewidth: 2
+            });
+            const wireframe = new THREE.LineSegments(wireframeGeometry, wireframeMaterial);
+            wireframe.rotation.z = Math.PI / 2;
+            submarineGroup.add(wireframe);
+            
+            // Conning tower - Solid Technical Build
+            const towerGeometry = new THREE.BoxGeometry(3, 3, 2);
+            const towerMaterial = new THREE.MeshStandardMaterial({
+                color: 0x1a252f,
+                metalness: 0.8,
+                roughness: 0.5,
+                emissive: 0x00d9ff,
+                emissiveIntensity: 0.1
+            });
+            const tower = new THREE.Mesh(towerGeometry, towerMaterial);
+            tower.position.y = 2.3;
+            tower.castShadow = true;
+            submarineGroup.add(tower);
+            
+            // Periscope
+            const periscopeGeometry = new THREE.CylinderGeometry(0.15, 0.15, 3, 16);
+            const periscopeMaterial = new THREE.MeshPhongMaterial({
+                color: 0x00e5ff,
+                emissive: 0x00e5ff,
+                emissiveIntensity: 0.5,
+                shininess: 200
+            });
+            const periscope = new THREE.Mesh(periscopeGeometry, periscopeMaterial);
+            periscope.position.set(0.5, 4.8, 0);
+            submarineGroup.add(periscope);
+            
+            // Propeller - Real Brass Material
+            const propGeometry = new THREE.TorusGeometry(1.3, 0.2, 16, 12);
+            const propMaterial = new THREE.MeshStandardMaterial({
+                color: 0xb8860b, // Brass
+                metalness: 0.9,
+                roughness: 0.2,
+                emissive: 0xb8860b,
+                emissiveIntensity: 0.2
+            });
+            const propeller = new THREE.Mesh(propGeometry, propMaterial);
+            propeller.position.x = -9.5;
+            propeller.rotation.y = Math.PI / 2;
+            submarineGroup.add(propeller);
+            
+            // Propeller blades
+            const bladeGeometry = new THREE.BoxGeometry(0.3, 2.5, 0.1);
+            for (let i = 0; i < 4; i++) {
+                const blade = new THREE.Mesh(bladeGeometry, propMaterial);
+                blade.position.x = -9.5;
+                blade.rotation.x = (i * Math.PI) / 2;
+                submarineGroup.add(blade);
+            }
+            
+            // Nose cone - Solid Aero Shell
+            const noseGeometry = new THREE.SphereGeometry(1.5, 32, 32, 0, Math.PI);
+            const noseMaterial = new THREE.MeshStandardMaterial({
+                color: 0x2c3e50,
+                metalness: 0.8,
+                roughness: 0.4
+            });
+            const nose = new THREE.Mesh(noseGeometry, noseMaterial);
+            nose.position.x = 9;
+            nose.rotation.z = -Math.PI / 2;
+            nose.castShadow = true;
+            submarineGroup.add(nose);
+            
+            // Tail fin - Solid PBR Navy
+            const tailGeometry = new THREE.ConeGeometry(1.5, 2, 4);
+            const tailMaterial = new THREE.MeshStandardMaterial({
+                color: 0x1a252f,
+                metalness: 0.8,
+                roughness: 0.5,
+                emissive: 0x00d9ff,
+                emissiveIntensity: 0.05
+            });
+            const tail = new THREE.Mesh(tailGeometry, tailMaterial);
+            tail.position.x = -10;
+            tail.rotation.z = Math.PI / 2;
+            submarineGroup.add(tail);
+            
+            // Dorsal fins - Solid Steel
+            const finGeometry = new THREE.BoxGeometry(0.4, 3.5, 1.2);
+            const finMaterial = new THREE.MeshStandardMaterial({
+                color: 0x2c3e50,
+                metalness: 0.8,
+                roughness: 0.4
+            });
+            
+            const fin1 = new THREE.Mesh(finGeometry, finMaterial);
+            fin1.position.set(-5, 0, 2);
+            fin1.castShadow = true;
+            submarineGroup.add(fin1);
+            
+            const fin2 = new THREE.Mesh(finGeometry, finMaterial);
+            fin2.position.set(-5, 0, -2);
+            fin2.castShadow = true;
+            submarineGroup.add(fin2);
+            
+            // Tail Control Planes (Rudders) - [NEW GEOMETRY]
+            const rudderGeometry = new THREE.BoxGeometry(0.2, 4.5, 1.5);
+            const vRudder = new THREE.Mesh(rudderGeometry, finMaterial);
+            vRudder.position.set(-9, 0, 0);
+            submarineGroup.add(vRudder);
+            
+            const hRudder = new THREE.Mesh(rudderGeometry, finMaterial);
+            hRudder.position.set(-9, 0, 0);
+            hRudder.rotation.x = Math.PI / 2;
+            submarineGroup.add(hRudder);
+            
+            // Navigation lights
+            const navLightGeometry = new THREE.SphereGeometry(0.15, 12, 12);
+            const redLightMaterial = new THREE.MeshBasicMaterial({
+                color: 0xff0000,
+                emissive: 0xff0000,
+                emissiveIntensity: 1
+            });
+            const greenLightMaterial = new THREE.MeshBasicMaterial({
+                color: 0x00ff00,
+                emissive: 0x00ff00,
+                emissiveIntensity: 1
+            });
+            
+            const redLight = new THREE.Mesh(navLightGeometry, redLightMaterial);
+            redLight.position.set(8, 0, -1.5);
+            submarineGroup.add(redLight);
+            
+            const greenLight = new THREE.Mesh(navLightGeometry, greenLightMaterial);
+            greenLight.position.set(8, 0, 1.5);
+            submarineGroup.add(greenLight);
+            
+            // Add glow to lights
+            const redGlow = new THREE.PointLight(0xff0000, 1, 5);
+            redGlow.position.copy(redLight.position);
+            submarineGroup.add(redGlow);
+            
+            const greenGlow = new THREE.PointLight(0x00ff00, 1, 5);
+            greenGlow.position.copy(greenLight.position);
+            submarineGroup.add(greenGlow);
+            
+            scene.add(submarineGroup);
+            
+            // Underwater particles - Increased Density (Marine Snow)
+            const particlesGeometry = new THREE.BufferGeometry();
+            const particlesCount = 1500;
+            const positions = new Float32Array(particlesCount * 3);
+            
+            for (let i = 0; i < particlesCount * 3; i++) {
+                positions[i] = (Math.random() - 0.5) * 120;
+            }
+            
+            particlesGeometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+            const particlesMaterial = new THREE.PointsMaterial({
+                color: 0x00d9ff,
+                size: 0.15,
+                transparent: true,
+                opacity: 0.4,
+                blending: THREE.AdditiveBlending
+            });
+            const particles = new THREE.Points(particlesGeometry, particlesMaterial);
+            scene.add(particles);
+            
+            // Animation loop
+            function animate() {
+                requestAnimationFrame(animate);
+                
+                // Rotate submarine
+                submarineGroup.rotation.y += 0.004;
+                const yaw = (submarineGroup.rotation.y * 180 / Math.PI % 360).toFixed(1);
+                
+                const pitchVal = Math.sin(Date.now() * 0.0002) * 0.1;
+                const rollVal = Math.cos(Date.now() * 0.0003) * 0.05;
+                
+                submarineGroup.rotation.x = pitchVal;
+                submarineGroup.rotation.z = rollVal;
+                
+                const pitch = (pitchVal * 180 / Math.PI).toFixed(2);
+                const roll = (rollVal * 180 / Math.PI).toFixed(2);
+                
+                // Update Overlay Values
+                document.getElementById('vessel-yaw').textContent = `${yaw}°`;
+                document.getElementById('vessel-pitch').textContent = `${pitch}°`;
+                document.getElementById('vessel-roll').textContent = `${roll}°`;
+                
+                // Spin propeller
+                propeller.rotation.z += 0.2;
+                submarineGroup.children.forEach(child => {
+                    if (child.geometry && child.geometry.type === 'BoxGeometry' && 
+                        child.position.x < -9) {
+                        child.rotation.x += 0.2;
+                    }
+                });
+                
+                // Drift particles
+                const positions = particles.geometry.attributes.position.array;
+                for (let i = 0; i < positions.length; i += 3) {
+                    positions[i + 1] += 0.015;
+                    if (positions[i + 1] > 50) positions[i + 1] = -50;
+                }
+                particles.geometry.attributes.position.needsUpdate = true;
+                particles.rotation.y += 0.0005;
+                
+                // Pulse navigation lights
+                const pulseIntensity = (Math.sin(Date.now() * 0.005) + 1) / 2;
+                redGlow.intensity = 0.5 + pulseIntensity * 0.5;
+                greenGlow.intensity = 0.5 + pulseIntensity * 0.5;
+                
+                renderer.render(scene, camera);
+            }
+            
+            animate();
+            
+            // Handle window resize
+            window.addEventListener('resize', () => {
+                const newWidth = container.clientWidth;
+                const newHeight = container.clientHeight;
+                camera.aspect = newWidth / newHeight;
+                camera.updateProjectionMatrix();
+                renderer.setSize(newWidth, newHeight);
+            });
+        }
+        
+        // ===== UPDATE METRICS =====
+        function updateMetrics() {
+            const current = MISSION_DATA[currentDataIndex];
+            const container = document.getElementById('metrics-display');
+            
+            const metrics = [
+                { 
+                    label: 'Speed', 
+                    value: current.speed.toFixed(1), 
+                    unit: 'KTS',
+                    status: 'normal'
+                },
+                { 
+                    label: 'Depth', 
+                    value: current.depth.toFixed(1), 
+                    unit: 'M',
+                    status: 'info'
+                },
+                { 
+                    label: 'Engine Temp', 
+                    value: current.engine_temp.toFixed(1), 
+                    unit: '°C',
+                    status: current.engine_temp > 90 ? 'warning' : 'normal'
+                },
+                { 
+                    label: 'Hull Stress', 
+                    value: current.hull_stress.toFixed(0), 
+                    unit: 'MPa',
+                    status: current.hull_stress > 150 ? 'critical' : 'normal'
+                },
+                { 
+                    label: 'Fuel Level', 
+                    value: current.fuel.toFixed(0), 
+                    unit: '%',
+                    status: current.fuel < 20 ? 'warning' : 'normal'
+                },
+                { 
+                    label: 'Oxygen', 
+                    value: current.oxygen.toFixed(0), 
+                    unit: '%',
+                    status: current.oxygen < 20 ? 'critical' : 'normal'
+                },
+                { 
+                    label: 'Battery', 
+                    value: current.battery.toFixed(0), 
+                    unit: '%',
+                    status: current.battery < 20 ? 'warning' : 'normal'
+                },
+                { 
+                    label: 'Position X', 
+                    value: current.position_x.toFixed(1), 
+                    unit: 'KM',
+                    status: 'info'
+                },
+                { 
+                    label: 'Position Y', 
+                    value: current.position_y.toFixed(1), 
+                    unit: 'KM',
+                    status: 'info'
+                },
+                { 
+                    label: 'Sonar Signal', 
+                    value: current.sonar_signal.toFixed(2), 
+                    unit: 'dB',
+                    status: 'normal'
+                }
+            ];
+            
+            container.innerHTML = metrics.map(m => `
+                <div class="metric-card">
+                    <div class="metric-label">${m.label}</div>
+                    <div class="metric-value metric-${m.status}">
+                        ${m.value}<span class="metric-unit">${m.unit}</span>
+                    </div>
+                </div>
+            `).join('');
+        }
+        
+        // ===== UPDATE STATUS BAR =====
+        function updateStatusBar() {
+            const current = MISSION_DATA[currentDataIndex];
+            
+            document.getElementById('current-depth').textContent = 
+                `${current.depth.toFixed(1)} M`;
+            
+            document.getElementById('current-speed').textContent = 
+                `${current.speed.toFixed(1)} KTS`;
+            
+            // Hull integrity calculation
+            const maxStress = 200;
+            const integrity = Math.max(0, 100 - (current.hull_stress / maxStress * 100));
+            const hullElement = document.getElementById('hull-integrity');
+            hullElement.textContent = `${integrity.toFixed(0)}%`;
+            
+            if (integrity < 50) {
+                hullElement.classList.add('alert');
+            } else {
+                hullElement.classList.remove('alert');
+            }
+        }
+        
+        // ===== MISSION TIMER =====
+        function startMissionTimer() {
+            let seconds = 0;
+            setInterval(() => {
+                seconds++;
+                const h = Math.floor(seconds / 3600).toString().padStart(2, '0');
+                const m = Math.floor((seconds % 3600) / 60).toString().padStart(2, '0');
+                const s = (seconds % 60).toString().padStart(2, '0');
+                document.getElementById('mission-timer').textContent = `${h}:${m}:${s}`;
+            }, 1000);
+        }
+        
+        // ===== START APPLICATION =====
+        window.addEventListener('load', () => {
+            setTimeout(initializeTacticalSystems, 500);
+        });
+    </script>
+</body>
+</html>
